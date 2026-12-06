@@ -14,7 +14,7 @@ local changeType, addCard, keeperJoins = steps.changeType, steps.addCard, steps.
 local copies = include("scripts.copies")
 local wisp, engineWisps = copies.wisp, copies.engineWisps
 local manual = include("scripts.manual")
-local exitAndContinue, dropByHand, pickByHand = manual.exitAndContinue, manual.dropByHand, manual.pickByHand
+local exitAndContinue = manual.exitAndContinue
 local assertions = include("scripts.assert")
 local expect, expectN, expectOne, expectCount, own, oneC4 = assertions.expect, assertions.expectN, assertions.expectOne,
 	assertions.expectCount, assertions.own, assertions.oneC4
@@ -23,7 +23,7 @@ local playerCount, parentsInfo, idsInfo, watchLineup = record.playerCount, recor
 local settle = include("scripts.settle")
 local look, settled = settle.look, settle.settled
 local press = include("scripts.press")
-local flip, soulJE = press.flip, press.soulJE
+local flip, soulJE, dropByWalk, pickByWalk, WALK = press.flip, press.soulJE, press.dropByWalk, press.pickByWalk, press.WALK
 local jrSteps = include("scripts.esau_jr_steps")
 local jrPair, loseEsauJr, flipV, regiveEsauJr = jrSteps.jrPair, jrSteps.loseEsauJr, jrSteps.flipV, jrSteps.regiveEsauJr
 local fixtures = include("scripts.fixtures")
@@ -96,14 +96,13 @@ local tests = {
 -- who is who.
 local REWORK = { "continue", "rehud-rework", "recon", "vanilla", "exit-continue" }
 local function watched(t) t.onUpdate = watchLineup(10) return t end
-local WALK = 450 -- manual.walk's ceiling
 -- A drops copy 1 (holding Isaac) unpressed and makes B with copy 2; after the Continue copy 2 is displaced (giveitem destroys it,
 -- docs/engine-facts.md) so the walk swaps Yum Heart for copy 1, whose press brings back Isaac.
 tests[#tests + 1] = watched(snapshotTest("Esau Jr. copy picked up after Exit & Continue brings its character back",
 	{ "walk", table.unpack(REWORK) }, isaacJr, {
-		jrPair("copy 1: Isaac -> A"), { "give c5", give(5) }, { "A drops copy 1", dropByHand, nil, WALK }, { "give copy 2", give(ESAU_JR) },
+		jrPair("copy 1: Isaac -> A"), { "give c5", give(5) }, { "A drops copy 1", dropByWalk, nil, WALK }, { "give copy 2", give(ESAU_JR) },
 		jrPair("copy 2: A -> B"), { "give c6", give(6) }, continued, { "give c45, displacing copy 2", give(YUM_HEART) },
-		{ "B picks up copy 1", pickByHand, nil, WALK }, { "step off", stepOff }, jrPair("copy 1: B -> Isaac") },
+		{ "B picks up copy 1", pickByWalk, nil, WALK }, { "step off", stepOff }, jrPair("copy 1: B -> Isaac") },
 	{ strict = true, limit = 2400 }))
 -- A flips to Dead B and back, A's Esau Jr. makes LJ (on B's seed), LJ flips to B, B's Esau Jr. makes DLJ; who does DLJ's Flip bring after the Continue?
 local function dljFlip(exit)

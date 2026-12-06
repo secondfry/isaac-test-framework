@@ -113,6 +113,8 @@ Real button presses through `MC_INPUT_ACTION`, as a player would press them. All
 | `pressWatched(label, id, slot)` | step | For an item that swaps no one (Flip off Tainted Lazarus, D4): charged full, pressed until the charge drops or the item leaves the slot, then 30 updates watched; sets `ctx.pressed = { before, after, charge, uses }` (lineup, seed and items as text; `uses`: `MC_USE_ITEM` calls). Ceiling 600. |
 | `dropOnce(label, who)` | step | Recon: one drop press, then up to 30 updates for a type or entity to change; logs what changed. Always passes. |
 | `deadFirst()` | reader | Player 0 is Dead Tainted Lazarus. |
+| `dropByWalk` | step | Spawns a Yum Heart pedestal beside player 0 (who must hold Esau Jr. in the primary slot); a forced walk (movement buttons held through `MC_INPUT_ACTION`) steers player 0 onto it, dropping Esau Jr.: passes when player 0 owns no Esau Jr., one lies on a pedestal and Yum Heart has left the item queue (one more owned than before the walk). Logs the distances walked and the forced polls. Ceiling `WALK` (120). Tag `walk`. |
+| `pickByWalk` | step | A forced walk steers player 0 off the Esau Jr. pedestal, then back onto it: passes when player 0 owns Esau Jr. Ceiling `WALK`. Tag `walk`. |
 
 Internal (`main.lua`'s callbacks): `onUse`, `onPlayerUpdate`, `onInput`, `onVetoPre`, `onClickerUse`, `onVetoUpdate`, `teardown`.
 
@@ -123,9 +125,6 @@ Steps the player does by hand; the screen prompts each once it starts ([sessions
 | Name | Waits for | Ceiling |
 |---|---|---|
 | `exitAndContinue(soft)` | Exit to the menu and Continue. Passes on a Continue with the same players (item seeds) as before; `soft`: any players, logged. A new run instead errors `a new run started, not a Continue`. Writes a `WAIT exit-continue <n>` line for `auto-continue.ps1`; logs the `ACTION` line again every 300 updates. Tag the test `exit-continue`. | 9000 (`wait.CONTINUE_TIMEOUT`) |
-| `dropByHand` | Spawns a Yum Heart pedestal beside player 0 (who must hold Esau Jr. in the primary slot); the player walks onto it, dropping Esau Jr.: passes when player 0 owns no Esau Jr., one lies on a pedestal and Yum Heart has left the item queue (one more owned than before the walk). Tag `walk`. | 450 |
-| `pickByHand` | The player steps off and walks back onto the Esau Jr. pedestal: passes when player 0 owns Esau Jr. Tag `walk`. | 450 |
-
 In a snapshot test use `snapshot.continued` instead of `exitAndContinue()`.
 
 ## snapshot.lua

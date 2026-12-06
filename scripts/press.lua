@@ -3,11 +3,12 @@ local P = include("scripts.log").P
 local act = include("scripts.wait").act
 local callbacks = include("scripts.callbacks")
 local engine = include("scripts.game")
-local itemConfig, seedOf, cards, heldItems, chargeOf, byHash, slots = engine.itemConfig, engine.seedOf, engine.cards, engine.heldItems,
-	engine.chargeOf, engine.byHash, engine.slots
+local itemConfig, seedOf, cards, heldItems, chargeOf, byHash, slots, owned, pedestals = engine.itemConfig, engine.seedOf, engine.cards,
+	engine.heldItems, engine.chargeOf, engine.byHash, engine.slots, engine.owned, engine.pedestals
 local ids = include("scripts.ids")
 local FLIP, ESAU_JR, CLICKER, DEAD_T_LAZ, T_FORGOTTEN, PRIMARY, SECONDARY, POCKET = ids.FLIP, ids.ESAU_JR, ids.CLICKER, ids.DEAD_T_LAZ,
 	ids.T_FORGOTTEN, ids.PRIMARY, ids.SECONDARY, ids.POCKET
+local YUM_HEART, PEDESTAL = ids.YUM_HEART, ids.PEDESTAL
 
 local game = Game()
 -- The press in flight (oneShot, full, watch...), the Clicker veto, and the triggered and pressed polls answered.
@@ -41,6 +42,13 @@ local function onPlayerUpdate(_, p) watchSee("POST_PLAYER_UPDATE", p) end
 local function onInput(_, e, hook, button)
 	local H = HARNESS.press
 	watchSee("INPUT_ACTION", e)
+	-- A forced walk (walk below) holds its movement buttons for its player: pressed and value polls alike, as which one moves is unobserved.
+	local w = H.walk
+	if w and e and w.buttons[button] and hook ~= InputHook.IS_ACTION_TRIGGERED and GetPtrHash(e) == w.hash then
+		w.polls = w.polls + 1
+		if hook == InputHook.GET_ACTION_VALUE then return 1.0 end
+		return true
+	end
 	if not (H.oneShot or H.full) or hook == InputHook.GET_ACTION_VALUE or not e then return end -- polled ~1470/s: cheap exit first
 	-- H.pressHash: the pressing entity's hash (press's `who`), false for any entity, nil for player 0.
 	if H.pressHash ~= false and GetPtrHash(e) ~= (H.pressHash or GetPtrHash(Isaac.GetPlayer(0))) then return end
@@ -84,7 +92,7 @@ end
 -- Ends any press in flight, so a finished or timed-out one cannot reach the next step.
 local function endPress()
 	local H = HARNESS.press
-	H.oneShot, H.full, H.fullPolled, H.pressHash, H.watch, H.swapItem = nil, nil, nil, nil, nil, nil
+	H.oneShot, H.full, H.fullPolled, H.pressHash, H.watch, H.swapItem, H.walk = nil, nil, nil, nil, nil, nil, nil
 end
 -- A finished or given-up step's press state, the Clicker veto included.
 local function teardown()
@@ -374,7 +382,56 @@ local function swapCopies()
 	end
 end
 
+-- The movement buttons that steer from `from` towards `to`, or away from it.
+local function steer(from, to, away)
+	local d = away and (from - to) or (to - from)
+	local b = {}
+	if d.X > 4 then b[ButtonAction.ACTION_RIGHT] = true elseif d.X < -4 then b[ButtonAction.ACTION_LEFT] = true end
+	if d.Y > 4 then b[ButtonAction.ACTION_DOWN] = true elseif d.Y < -4 then b[ButtonAction.ACTION_UP] = true end
+	if away and not next(b) then b[ButtonAction.ACTION_LEFT] = true end -- standing dead on it: any way off
+	return b
+end
+
+-- Player 0 walks onto the pedestal of item `target` by forced movement input, first at least OFF away (a pedestal stood on is not
+-- touched again until left). Moving by Position never touched in game (docs/engine-facts.md); that a forced-input walk does is
+-- unobserved, so the INFO line and the failure name the distances walked. `start` once, then up to WALK updates for `done(p, before)`.
+local OFF, WALK = 60, 120
+local function walk(label, target, start, done)
+	return act(label, function(ctx)
+		HARNESS.press.walk = { hash = GetPtrHash(Isaac.GetPlayer(0)), buttons = {}, polls = 0, path = {} }
+		return start(ctx)
+	end, function(ctx, before)
+		local p, w = Isaac.GetPlayer(0), HARNESS.press.walk
+		local e = Isaac.FindByType(EntityType.ENTITY_PICKUP, PEDESTAL, target)[1]
+		local dist = e and math.floor(p.Position:Distance(e.Position)) or "none"
+		if ctx.t % 10 == 1 then w.path[#w.path + 1] = dist end
+		if done(p, before) then
+			endPress()
+			P("INFO", ctx.name, label, "after", ctx.t, "updates, distance", dist, "| path", table.concat(w.path, " "), "| forced polls", w.polls,
+				"|", slots(p), "c703 pedestals", pedestals(ESAU_JR), "c45 pedestals", pedestals(YUM_HEART))
+			return true
+		end
+		if e then
+			w.off = w.off or dist >= OFF
+			w.buttons = steer(p.Position, e.Position, not w.off)
+		end
+		return false, "item not owned, distance " .. dist .. ", path " .. table.concat(w.path, " ") .. ", forced polls " .. w.polls
+			.. ", c703 owned " .. owned(p, ESAU_JR) .. ", c45 owned " .. owned(p, YUM_HEART) .. ", c45 before " .. tostring(before)
+	end, WALK)
+end
+-- Also waits for one more Yum Heart owned: a walked-on item sits in the item queue first, and one still queued at an Esau Jr. press
+-- went to the new Isaac Jr., displacing its Esau Jr. (session 5a). shortcut: that the queue empties by itself, with no press, is
+-- unobserved; if this walk times out with c45 owned unchanged, find what flushes it.
+local dropByWalk = walk("forced walk onto the yum-heart pedestal", YUM_HEART, function()
+	local p = Isaac.GetPlayer(0)
+	if p:GetActiveItem(PRIMARY) ~= ESAU_JR then error("Esau Jr. not in the primary slot") end
+	Isaac.Spawn(EntityType.ENTITY_PICKUP, PEDESTAL, YUM_HEART, p.Position + Vector(80, 0), Vector(0, 0), nil)
+	return owned(p, YUM_HEART) -- an Isaac Jr. may own one already from its creation items
+end, function(p, before) return owned(p, ESAU_JR) == 0 and pedestals(ESAU_JR) > 0 and owned(p, YUM_HEART) > before end)
+local pickByWalk = walk("forced walk off and back onto the Esau Jr. pedestal", ESAU_JR, function() end, function(p) return owned(p, ESAU_JR) > 0 end)
+
 return {
+	WALK = WALK, dropByWalk = dropByWalk, pickByWalk = pickByWalk,
 	onUse = onUse, onPlayerUpdate = onPlayerUpdate, onInput = onInput, onVetoPre = onVetoPre, onClickerUse = onClickerUse,
 	onVetoUpdate = onVetoUpdate, teardown = teardown, press = press, flip = flip, esauJr = esauJr, soulJE = soulJE,
 	clicker = clicker, cancelledClicker = cancelledClicker, clickerWithin60 = clickerWithin60, birthrightFlip = birthrightFlip, dropPress = dropPress,

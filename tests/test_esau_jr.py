@@ -68,9 +68,9 @@ def test_esau_jr(path):
     assert swaps and all(" spent stored presser charge, " in s for s in swaps), swaps
     copies, walked = f"esau_jr > {COPIES}", f"esau_jr > {WALKED}"
     assert any(s.startswith(f"PROBE INFO {copies} swap the Esau Jr. copies after 1 updates by drop press | ") for s in log)
-    hand = [s for s in log if s.startswith(f"PROBE INFO {walked} YOU: ")]
-    assert len(hand) == 2, hand
-    assert not any(s.startswith(f"PROBE STUCK {walked} ") for s in log), "a manual step logged STUCK"
+    walks = [s for s in log if s.startswith(f"PROBE INFO {walked} forced walk ") and " | forced polls " in s]
+    assert len(walks) == 2 and " | forced polls 0 " not in walks[0], walks
+    assert not any(s.startswith(f"PROBE STUCK {walked} ") for s in log), "a walk logged STUCK"
     traced = dry.segment(log, f"esau_jr > {FLIP_TWINS}")
     first_start = next(i for i, s in enumerate(traced) if s.startswith("PROBE GAME START "))
     assert not any(s.startswith("PROBE TRACE ") for s in traced[:first_start]), "final F's trace records the previous test's run"

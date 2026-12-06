@@ -85,15 +85,10 @@ def load(lua, path, specs=None):
         lua.execute(f.read())
 
 
-def walk_target(g):
-    """The pedestal item a started manual walk step asks the user to walk onto, or None."""
-    return g.walkTarget(g.HARNESS)
-
-
-def run(path, mode="tags all", on_exit="continue", render_every=1, continue_after=0, loader=load, walk=walk_target, **flags):
+def run(path, mode="tags all", on_exit="continue", render_every=1, continue_after=0, loader=load, watch=None, **flags):
     """Plays the whole session; `mode` is the mod data; on_exit is what the fake user does when asked to exit and Continue: "continue" or
-    "new"; continue_after delays that answer by this many updates. A manual walk is answered by walking player 0 onto the pedestal
-    `walk(g)` names. `loader(lua, path)` loads the stub and the mod."""
+    "new"; continue_after delays that answer by this many updates. `watch(g)`, when given, runs before each update. `loader(lua, path)`
+    loads the stub and the mod."""
     lua = LuaRuntime()
     assert lua.eval("_VERSION") == "Lua 5.3", lua.eval("_VERSION")
     loader(lua, path)
@@ -101,8 +96,7 @@ def run(path, mode="tags all", on_exit="continue", render_every=1, continue_afte
     g.modData = mode
     for k, v in flags.items():
         g[k] = v
-    custom = None if walk is walk_target else (lambda _: walk(g))
-    update = g.drySession(200000, render_every, continue_after, on_exit == "continue", custom)
+    update = g.drySession(200000, render_every, continue_after, on_exit == "continue", watch and (lambda _: watch(g)))
     run.saved, run.saves, run.updates = g.SAVED, list(g.SAVES.values()), update
     return list(g.LOG.values())
 

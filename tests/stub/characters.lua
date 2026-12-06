@@ -1,5 +1,4 @@
--- Fake characters: pedestals, items that add or swap characters (Strawman, Birthright, Flip, Esau Jr., Clicker), ChangePlayerType and
--- the fake user's walk.
+-- Fake characters: pedestals, items that add or swap characters (Strawman, Birthright, Flip, Esau Jr., Clicker), and ChangePlayerType.
 pickups = {} -- spawned pedestals: {Type, Variant, SubType, Position}
 function Isaac.FindByType(t, v, s)
   if t == 3 then return {table.unpack(wisps)} end
@@ -125,16 +124,4 @@ function PM:UseActiveItem(id, flags)
     if not ignoreClickerEffect then swapForm(self, id) end
     fire(3, id, nil, self, flags, -1, 0)
   end
-end
-
--- The fake user's hand step (tests/test_harness.py answers a YOU: line with it): walks player 0 by Velocity onto the pedestal holding
--- `id`, stepping off first when it stands on one.
-function fakeUserWalk(id)
-  local p, e = players[1], Isaac.FindByType(5, 100, id)[1]
-  p.Velocity = Vector(0, 0)
-  if not e then return end
-  for _, q in ipairs(pickups) do
-    if p.Position:Distance(q.Position) < 20 then p.Velocity = Vector(0, 40) return end
-  end
-  p.Velocity = e.Position - p.Position
 end

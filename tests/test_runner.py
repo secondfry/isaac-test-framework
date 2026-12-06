@@ -87,13 +87,12 @@ def test_fixtures(path):
             drawn.add(tuple(g.DRAWN.values()))
         if S.ctx.name == "runner > render error":
             broken.add(tuple(g.DRAWN.values()))
-        return dry.walk_target(g)
     lua = {}
 
     def loader(l, p):
         dry.load(l, p, {"hello": RUNNER_SPEC})
         lua["g"] = l.globals()
-    log = dry.run(path, mode="tags runner", loader=loader, walk=watch)
+    log = dry.run(path, mode="tags runner", loader=loader, watch=watch)
     errors = [s for s in log if "HARNESS ERROR" in s]
     assert log[-1] == "PROBE HARNESS DONE" and len(errors) == 1, ("runner spec: run did not finish", errors)
     # a throwing onRender: logged once for the test, the block still drawn with the error as its last line

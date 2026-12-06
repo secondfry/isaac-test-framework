@@ -12,8 +12,6 @@ local fresh, give, remove, stage = console.fresh, console.give, console.remove, 
 local steps = include("scripts.steps")
 local giveEsau, changeType, info, stepOff, onlyIf, holdsJr = steps.giveEsau, steps.changeType, steps.info, steps.stepOff, steps.onlyIf,
 	steps.holdsJr
-local manual = include("scripts.manual")
-local dropByHand, pickByHand = manual.dropByHand, manual.pickByHand
 local assertions = include("scripts.assert")
 local expect, expectCount, oneC4, pre = assertions.expect, assertions.expectCount, assertions.oneC4, assertions.pre
 local record = include("scripts.record")
@@ -24,6 +22,7 @@ local look, settled, lookC = settle.look, settle.settled, settle.lookC
 local press = include("scripts.press")
 local flip, esauJr, clicker, clickerWithin60, birthrightFlip, dropPress, toSlot, deadFirst, swapCopies = press.flip, press.esauJr, press.clicker,
 	press.clickerWithin60, press.birthrightFlip, press.dropPress, press.toSlot, press.deadFirst, press.swapCopies
+local dropByWalk, pickByWalk, WALK = press.dropByWalk, press.pickByWalk, press.WALK
 local jrSteps = include("scripts.esau_jr_steps")
 local regiveEsauJr, jrFirst, jrAgain, jrTwice, giveClicker, rememberOriginal, rememberForm, controlPresses, replaceEsauJr, useClickerEffect,
 	jrPair, flipV, charPresses, esauLoses = jrSteps.regiveEsauJr, jrSteps.jrFirst, jrSteps.jrAgain, jrSteps.jrTwice, jrSteps.giveClicker,
@@ -208,7 +207,7 @@ local tests = {
 	{ name = "Esau Jr. dropped and picked up brings Isaac back", tags = { "esau_jr", "rehud", "rehud-2.8", "walk" }, limit = 1100,
 		fixture = holding("Isaac", ISAAC), steps = {
 		named("Isaac"), esauJr("Isaac -> A"), named("A"), give(5), lookC("A"),
-		dropByHand, lookC("Esau Jr. on the pedestal"), pickByHand, stepOff, lookC("Esau Jr. picked back up"),
+		dropByWalk, lookC("Esau Jr. on the pedestal"), pickByWalk, stepOff, lookC("Esau Jr. picked back up"),
 		esauJr("A presses the picked-up copy"), who("Isaac"), lookC("Isaac back"),
 	} },
 	-- LJ shares D's seed; each keeps its own character number and items through Flips and presses.
@@ -249,7 +248,7 @@ local tests = {
 }
 -- Recon: Esau Jr. pressed right after walking back onto its pedestal; PARENTS lines show whether the new character takes the presser's ControllerIndex.
 tests[#tests + 1] = test("Esau Jr. pressed right after a pedestal walk", { "esau_jr", "vanilla", "walk", "batch-1206" }, holding("Isaac", ISAAC), {
-	{ "parents before", record.parentsInfo("before") }, { "drop Esau Jr.", dropByHand, nil, 450 }, { "pick Esau Jr. up", pickByHand, nil, 450 },
+	{ "parents before", record.parentsInfo("before") }, { "drop Esau Jr.", dropByWalk, nil, WALK }, { "pick Esau Jr. up", pickByWalk, nil, WALK },
 	jrPair("Esau Jr. after the walk"), { "parents after", record.parentsInfo("after the press") } }, { strict = true, limit = 1300 })
 
 -- Recon: each character's Esau Jr. character, its return, and both across Exit & Continue.

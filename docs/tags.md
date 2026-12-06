@@ -21,7 +21,7 @@ Tag a test with its spec's name, `vanilla` or `rehud`, and each manual step it a
 - `batch-1206`: the recon batch of 2026-12-06 (summoned characters leaving, Strawman's Keeper killed and across a Continue, Birthright on Dead Tainted Lazarus, Dead Tainted Lazarus without a Flip, a Dead Tainted Lazarus Jr.'s Flip without a Continue, an Isaac Jr. with the stored character's items, Esau Jr. after a pedestal walk, Flip chains then Clicker, inventory items) and the Flip tests it turned into assertions.
 - `vanilla` (no ReHUD needed) or `rehud` (reads ReHUD).
 - `exit-continue`: asks for an Exit & Continue; these tests play last, back to back.
-- `walk`: asks for pedestal walks. `drop`: asks for a drop press.
+- `walk`: forced pedestal walks (whether a forced walk picks up the item is unobserved until a `walk` session). `drop`: asks for a drop press.
 - `new`: an `exit-continue` test the empty line still plays. Set it until the test has passed in game, and again whenever its steps or assertions change.
 - `opt-in`.
 - `rehud-2.8`: ReHUD 2.8's final build.
@@ -32,7 +32,7 @@ Tag a test with its spec's name, `vanilla` or `rehud`, and each manual step it a
 
 ## What each line plays
 
-From the runner's plan (`dry.plan`): the tests, the Exit & Continues and pedestal walks asked of the player, and the worst case: the updates when every test with a limit runs to it (`HARNESS DONE` included; 30 updates a second; menu time for the Continues not counted). A test without a limit has no cap of its own: each of its waits gives up after at most 600 updates, an Exit & Continue after 9000, except a `revive` test on the death certificate, which waits for its new game (updates stop there, session 3c), so no limit counts.
+From the runner's plan (`dry.plan`): the tests, the Exit & Continues asked of the player, the pedestal walks (forced by the harness, nothing asked), and the worst case: the updates when every test with a limit runs to it (`HARNESS DONE` included; 30 updates a second; menu time for the Continues not counted). A test without a limit has no cap of its own: each of its waits gives up after at most 600 updates, an Exit & Continue after 9000, except a `revive` test on the death certificate, which waits for its new game (updates stop there, session 3c), so no limit counts.
 
 | Tags line | Tests | Exit & Continues | Walks | Worst case, tests with a limit | Tests without a limit |
 |---|---|---|---|---|---|

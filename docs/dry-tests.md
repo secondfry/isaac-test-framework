@@ -13,7 +13,7 @@ Tests of the harness itself, outside the game. Commands run from the repo root.
 
 ## What they cover
 
-The dry run plays `main.lua` under lupa (Lua 5.3) against `tests\stub\`, a fake engine, input and ReHUD whose `shortcut:` comments say what it does not model, with a fake player who continues and walks. It checks:
+The dry run plays `main.lua` under lupa (Lua 5.3) against `tests\stub\`, a fake engine, input and ReHUD whose `shortcut:` comments say what it does not model, with a fake player who continues. It checks:
 
 - every test's verdict under each tags line it plays (`WANT` in `tests\test_<spec>.py`, plus each module's checks of its own lines);
 - the runner (`test_runner.py`): tags, limits and worst cases, a late Continue or a new run instead, STUCK, fixture teardown and preconditions, which steps prompt;

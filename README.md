@@ -72,8 +72,8 @@ return { name = "my_spec", tests = {
 - **Step**: one action, one per game update. A step is `function(ctx)`, returning `"again"` to run again next update, or a table `{ label, run, limit, when, manual }`. `give(CLICKER)` (`scripts\console.lua`) sends `giveitem` and waits until the item is owned; `clicker` (`scripts\press.lua`) presses the item button for real and passes only when the character changed and the charge was spent.
 - **Assertion**: one expected result, such as `expect(ctx, label, got, want)` from `scripts\assert.lua`. A failed one logs `ASSERT FAIL` and fails the test; the test goes on to its end.
 - **Snapshot**: `snap(ctx, key, value)` records a value without judging it, here which character Clicker rolled. `report.py` stores the first passing session's values in `specs\<spec>.snap.txt` and compares every later session against them. `snapshot.test(...)` in `scripts\snapshot.lua` builds a whole snapshot test from labelled steps and records the game state after each step. A snapshot test whose values are not stored yet is a **recon test**: it only records.
-- **Manual step**: a step the player does by hand, prompted on screen, from `scripts\manual.lua`: `exitAndContinue()` (Exit & Continue) and the pedestal walks.
-- **Tags**: tag a test with its spec's name, `vanilla` if it needs no other mod, and `exit-continue` or `walk` if it has those manual steps. The tags line picks the tests a session plays.
+- **Manual step**: a step the player does by hand, prompted on screen, from `scripts\manual.lua`: `exitAndContinue()` (Exit & Continue). Pedestal walks are forced by the harness (`press.dropByWalk`, `press.pickByWalk`).
+- **Tags**: tag a test with its spec's name, `vanilla` if it needs no other mod, `exit-continue` if it has that manual step, and `walk` if it has a forced pedestal walk. The tags line picks the tests a session plays.
 
 To test your own mod, read its state from the test. The `rehud` tests read ReHUD through a read-only `ReHUD.dbg` hook the mod exposes (`scripts\rehud.lua`); without the hook the runner skips the `rehud` tests with assertions (`SKIP ReHUD.dbg not loaded`). Do the same for your mod: expose its state in a global table and read it from the steps.
 
@@ -118,7 +118,7 @@ Each test ends with one `RESULT` line: `PASS <n> assertions`, `FAIL <why>`, `REC
 
 ## Dry tests (contributors)
 
-The dry tests play `main.lua` under Lua 5.3 (Python `lupa`) against a fake engine in `tests\stub\`, with a fake player who continues and walks. They need Python 3 with lupa in a virtual environment and, for the tool tests, `pwsh`:
+The dry tests play `main.lua` under Lua 5.3 (Python `lupa`) against a fake engine in `tests\stub\`, with a fake player who continues. They need Python 3 with lupa in a virtual environment and, for the tool tests, `pwsh`:
 
     python -m venv .venv
     .venv\Scripts\pip install lupa

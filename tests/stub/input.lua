@@ -60,11 +60,16 @@ function engineInput()
   end
   frame = frame + 1
   local from = {}
-  for _, p in ipairs(players) do from[p] = p.Position; p.Position = p.Position + p.Velocity end
+  for _, p in ipairs(players) do
+    -- shortcut: movement read as GET_ACTION_VALUE at 5 units an update is the stub's guess, unobserved; the walk's INFO line shows it
+    local function v(b) return input(p, 2, b) or 0 end
+    p.Velocity = Vector(5 * (v(1) - v(0)), 5 * (v(3) - v(2)))
+    from[p] = p.Position; p.Position = p.Position + p.Velocity
+  end
   for _, p in ipairs(players) do fire(31, p) end
   for _, s in ipairs(swaps) do swapForm(s[1], s[2]) end
   -- An active pedestal swaps with the held active when walked onto: by Velocity from off it, as a teleport never touched in game
-  -- (docs/engine-facts.md). shortcut: a pedestal reached, not a hitbox crossed; model collision if a test walks past a pedestal.
+  -- (docs/engine-facts.md). shortcut: unobserved that a forced-input walk touches it; a pedestal reached, not a hitbox crossed.
   for _, p in ipairs(players) do
     for _, e in ipairs(pickups) do
       if from[p] and p.Position:Distance(e.Position) < 20 and from[p]:Distance(e.Position) >= 20 and p.active then

@@ -24,7 +24,7 @@ _Avoid_: setup, pre
 One action in a test.
 
 **Manual step**:
-A step the user does by hand, such as Exit & Continue or walking onto a pedestal.
+A step the user does by hand, such as Exit & Continue.
 _Avoid_: YOU: step, hand step
 
 **Assertion**:

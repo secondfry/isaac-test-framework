@@ -20,6 +20,8 @@ def swapping(path):
 
 
 def spend_why(name):
+    if name.startswith("flip > "):  # pressWatched: a Flip that swaps no one waits for its spend (Isaac Jr.'s Esau Jr. press fails first)
+        return ("not spent: charge ", "spent nothing: stored presser seen with no drop after its use")
     return "spent nothing: charge" if name in CHARGE else "spent nothing: card count" if name in CARD else \
         "spent nothing: stored presser seen with no drop after its use"
 
@@ -69,18 +71,32 @@ def unswapped(path):
     return {**dry.expected(path), **{n: "RECORDED" for n in VETOED}}
 
 
-def test_press_ignored(path):
-    # every swapping test fails on its first press
-    log = dry.run(path, ignorePress=True)
-    assert any("esau_jr > Tainted Lazarus's Esau Jr. character loses Esau Jr. and gets it back 2 Esau Jr. never happened:" in s for s in log)
-    assert not any(s == "PROBE CMD giveitem c105" for s in log)
-    got = dry.finished(log, "press ignored", path)
-    dry.expect_results(got, "press ignored", unswapped(path), ("no new character, arms ", "test limit "), swapping(path), cut=True)
-    stuck = [s for s in log if s.startswith("PROBE STUCK ")]
-    assert stuck and stuck[0].endswith(" 60"), stuck[:1]
-    lines = dry.run.saved.split("\n")  # tags, DONE's WAIT exit-menu, then the STUCK line last
-    assert lines[0] == "tags all" and lines[-1].startswith(f"STUCK {len(stuck)} ") and " | " in lines[-1], dry.run.saved
-    print("PASS a stuck wait logs STUCK once and saves it under the tags line:", len(stuck), "stuck,", repr(dry.run.saved))
+def press_ignored(spec):
+    """Every swapping test of `spec` fails on its first press; one session per spec keeps each test small."""
+    mode = f"tags {spec}"
+
+    def test(path):
+        log = dry.run(path, mode=mode, ignorePress=True)
+        if spec == "esau_jr":
+            assert any("esau_jr > Tainted Lazarus's Esau Jr. character loses Esau Jr. and gets it back 2 Esau Jr. never happened:" in s for s in log)
+            assert not any(s == "PROBE CMD giveitem c105" for s in log)
+        got = dry.finished(log, mode, path)
+        want = {**dry.expected(path, mode), **{n: "RECORDED" for n in VETOED if spec == "base_change"}}
+        dry.expect_results(got, mode, want, ("no new character, arms ", "not spent: charge ", "test limit "),
+                           [t.name for t in dry.plan(path) if t.name.startswith(spec + " > ") and (t.name in swapping(path)
+                            or ("opt-in" in t.tags and not t.snapshot))], cut=True)  # a tag line names the opt-in ones too
+        stuck = [s for s in log if s.startswith("PROBE STUCK ")]
+        if not stuck:
+            return print(f"PASS {mode} with presses ignored: nothing stuck")
+        assert stuck[0].endswith(" 60"), stuck[:1]
+        lines = dry.run.saved.split("\n")  # tags, DONE's WAIT exit-menu, then the STUCK line last
+        assert lines[0] == mode and lines[-1].startswith(f"STUCK {len(stuck)} ") and " | " in lines[-1], dry.run.saved
+        print(f"PASS {mode} with presses ignored: a stuck wait logs STUCK once and saves it under the tags line:", len(stuck), "stuck")
+    test.__name__ = f"test_press_ignored_{spec}"
+    return test
+
+
+SPECS = ("hello", "engine", "continue", "characters", "esau_jr", "base_change", "item_copies", "regressions", "revive", "flip", "inventory")
 
 
 def test_no_spend(path):
@@ -91,4 +107,4 @@ def test_no_spend(path):
     print("PASS no spend fails every swap:", got[swaps[0]][:110])
 
 
-TESTS = [test_stored_character, test_clicker_effect_ignored, test_press_ignored, test_no_spend]
+TESTS = [test_stored_character, test_clicker_effect_ignored, *(press_ignored(s) for s in SPECS), test_no_spend]

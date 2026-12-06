@@ -110,6 +110,7 @@ Real button presses through `MC_INPUT_ACTION`, as a player would press them. All
 | `dropPress(label, cond, fallbackName, fallback)` | step | Real drop presses by player 0 (re-armed every 10 updates) until `cond(p)`; after 60 updates calls `fallback(p)` once (pcall'd). Nothing pressed when `cond` already holds. Logs which did it. Ceiling 600. |
 | `toSlot(label, slot, id)` | step | `dropPress` until item `id` is in `slot`, `SwapActiveItems` as the fallback. |
 | `swapCopies()` | step | Player 0's two Esau Jr. copies (primary and Schoolbag) swapped by a drop press, `SwapActiveItems` as the fallback; marked charges show the swap. Errors unless both slots hold Esau Jr. |
+| `pressWatched(label, id, slot)` | step | For an item that swaps no one (Flip off Tainted Lazarus, D4): charged full, pressed until the charge drops or the item leaves the slot, then 30 updates watched; sets `ctx.pressed = { before, after, charge, uses }` (lineup, seed and items as text; `uses`: `MC_USE_ITEM` calls). Ceiling 600. |
 | `dropOnce(label, who)` | step | Recon: one drop press, then up to 30 updates for a type or entity to change; logs what changed. Always passes. |
 | `deadFirst()` | reader | Player 0 is Dead Tainted Lazarus. |
 
@@ -241,7 +242,7 @@ Engine reads. No entity is kept: each lookup finds one now. All engine-only, no 
 
 ## ids.lua
 
-Engine ids by name, from the game's `enums.lua`: items (`FLIP`, `ESAU_JR`, `CLICKER`, `BIRTHRIGHT`, `D6`, `YUM_HEART`, `SCHOOLBAG`, `STRAWMAN`, `ANKH`, `JUDAS_SHADOW`, `LAZARUS_RAGS`), the trinket `MISSING_POSTER`, cards (`SOUL_LAZARUS`, `SOUL_FORGOTTEN`, `SOUL_JACOB`), player types (`ISAAC`, `CAIN`, `LAZARUS`, `LAZARUS_RISEN`, `EDEN`, `KEEPER`, `JACOB`, `ESAU`, `FORGOTTEN`, `SOUL`, `T_ISAAC`, `T_LAZ`, `DEAD_T_LAZ`, `T_FORGOTTEN`, `T_SOUL`, `T_JACOB`), slots (`PRIMARY`, `SECONDARY`, `POCKET`) and `PEDESTAL`.
+Engine ids by name, from the game's `enums.lua`: items (`FLIP`, `ESAU_JR`, `CLICKER`, `BIRTHRIGHT`, `D6`, `D4`, `GENESIS`, `TMTRAINER`, `YUM_HEART`, `SCHOOLBAG`, `STRAWMAN`, `ANKH`, `JUDAS_SHADOW`, `LAZARUS_RAGS`), the trinket `MISSING_POSTER`, cards (`SOUL_LAZARUS`, `SOUL_FORGOTTEN`, `SOUL_JACOB`), player types (`ISAAC`, `CAIN`, `LAZARUS`, `LAZARUS_RISEN`, `EDEN`, `KEEPER`, `JACOB`, `ESAU`, `FORGOTTEN`, `SOUL`, `T_ISAAC`, `T_LAZ`, `DEAD_T_LAZ`, `T_FORGOTTEN`, `T_SOUL`, `T_JACOB`), slots (`PRIMARY`, `SECONDARY`, `POCKET`) and `PEDESTAL`.
 
 ## rehud.lua
 

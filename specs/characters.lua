@@ -10,12 +10,14 @@ local act = wait.act
 local console = include("scripts.console")
 local fresh, give, remove, stage, giveAnyone = console.fresh, console.give, console.remove, console.stage, console.giveAnyone
 local steps = include("scripts.steps")
-local giveEsau, addCard, giveType, useCard, keeperJoins = steps.giveEsau, steps.addCard, steps.giveType, steps.useCard, steps.keeperJoins
+local giveEsau, addCard, giveType, useCard, keeperJoins, changeType = steps.giveEsau, steps.addCard, steps.giveType, steps.useCard,
+	steps.keeperJoins, steps.changeType
 local assertions = include("scripts.assert")
 local expect, expectN, expectCount, oneC4, twoC4, birthrightOwners = assertions.expect, assertions.expectN, assertions.expectCount,
 	assertions.oneC4, assertions.twoC4, assertions.birthrightOwners
 local record = include("scripts.record")
-local verdict, idsInfo, parentsInfo = record.verdict, record.idsInfo, record.parentsInfo
+local verdict, idsInfo, parentsInfo, playerCount, pocketHeld, watchLineup = record.verdict, record.idsInfo, record.parentsInfo,
+	record.playerCount, record.pocketHeld, record.watchLineup
 local settle = include("scripts.settle")
 local look, settled, lookC = settle.look, settle.settled, settle.lookC
 local press = include("scripts.press")
@@ -28,7 +30,7 @@ local snapshot = include("scripts.snapshot")
 local snapshotTest, perCharacter, continued = snapshot.test, snapshot.perCharacter, snapshot.continued
 local named = include("scripts.characters").named
 local ids = include("scripts.ids")
-local FLIP, BIRTHRIGHT, STRAWMAN = ids.FLIP, ids.BIRTHRIGHT, ids.STRAWMAN
+local FLIP, BIRTHRIGHT, STRAWMAN, POCKET = ids.FLIP, ids.BIRTHRIGHT, ids.STRAWMAN, ids.POCKET
 local ISAAC, DEAD_T_LAZ, KEEPER, ESAU = ids.ISAAC, ids.DEAD_T_LAZ, ids.KEEPER, ids.ESAU
 
 local game = Game()
@@ -75,7 +77,8 @@ local function esauLeaves(ctx)
 	return "again"
 end
 
--- The Keeper killed: whether it leaves GetPlayer, and where ReHUD puts its items (ReHUD reads it as a merge, roster.lua shortcut).
+-- The Keeper killed: whether it leaves GetPlayer or stays dead in it (logged every 10 updates, up to 100), and where ReHUD puts its
+-- items (ReHUD reads it as a merge, roster.lua shortcut).
 local killKeeper = act("Kill the Strawman Keeper", function(ctx)
 	local k = withParent(KEEPER)
 	if not k then error("no Keeper") end
@@ -83,16 +86,47 @@ local killKeeper = act("Kill the Strawman Keeper", function(ctx)
 	P("INFO", ctx.name, "Keeper ControllerIndex", k.ControllerIndex, "Isaac's", Isaac.GetPlayer(0).ControllerIndex)
 	P("INFO", ctx.name, "Keeper Kill():", tostring(pcall(function() k:Kill() end)), "key", ctx.keeperKey)
 end, function(ctx)
-	if withParent(KEEPER) then return false, "Keeper still a player" end
-	P("INFO", ctx.name, "Keeper left GetPlayer after", ctx.t, "updates")
-	return true
-end, 120)
+	local k = withParent(KEEPER)
+	if not k then
+		P("INFO", ctx.name, "Keeper left GetPlayer after", ctx.t, "updates, players", game:GetNumPlayers())
+		return true
+	end
+	if ctx.t % 10 == 0 then P("INFO", ctx.name, "Keeper still in GetPlayer at update", ctx.t, "IsDead", k:IsDead(), "players", game:GetNumPlayers()) end
+	return ctx.t >= 100, "Keeper still a player"
+end, 110)
+
+-- Waits up to `n` updates for the player count to fall back to ctx.players (counted before the summon) and logs when; `move` first
+-- changes room, as what makes a summoned character leave is unobserved.
+local function countPlayers(ctx) ctx.players = game:GetNumPlayers() end
+local function untilBack(label, n, move)
+	return act(label, function(ctx)
+		if not move then return end
+		local ok, res = pcall(leaveRoom)
+		P("INFO", ctx.name, label, "StartRoomTransition", ok and ("to " .. tostring(res)) or ("failed: " .. tostring(res)))
+	end, function(ctx)
+		local now = game:GetNumPlayers()
+		if now > ctx.players and ctx.t < n then return false, now .. " players" end
+		P("INFO", ctx.name, label, now > ctx.players and "still" or "back to", now, "players after", ctx.t, "updates, room",
+			game:GetLevel():GetCurrentRoomIndex())
+		return true
+	end, n + 10)
+end
+-- A summon by `use` (a { label, step } pair), then its leaving: first in the room, then after a room change.
+local function summoned(use)
+	return { { "players before", countPlayers }, use, { "parents after the summon", parentsInfo("after the summon") },
+		{ "wait in the room", untilBack("wait in the room", 150), nil, 170 },
+		{ "change room", untilBack("change room", 150, true), nil, 170 }, { "parents at the end", parentsInfo("at the end") } }
+end
 local function keeperItems(ctx)
 	local isaac, owners, on = keyOf(Isaac.GetPlayer(0)), {}, rehud.present() -- a snapshot test, so it also plays without ReHUD
 	for _, e in ipairs(on and entries() or {}) do owners[#owners + 1] = "c" .. e.id .. ":" .. (e.owner == isaac and "Isaac" or e.owner == ctx.keeperKey and "Keeper" or tostring(e.owner)) end
 	P("INFO", ctx.name, "after the Keeper left: Keeper number", on and tostring(number(ctx.keeperKey)) or "no ReHUD", "entries", on and table.concat(owners, " ") or "no ReHUD", "Isaac engine items", heldItems(Isaac.GetPlayer(0)))
 end
 
+local BATCH_TAG = "batch-1206"
+local BATCH = { "characters", "vanilla", BATCH_TAG }
+local function watched(t) t.onUpdate = watchLineup(10) return t end
+local function flipHeld() return Isaac.GetPlayer(0):GetActiveItem(POCKET) == FLIP end
 local ASSERTING = { "characters", "rehud" }
 local REHUD_2_8 = { "characters", "rehud", "rehud-2.8" }
 
@@ -159,7 +193,7 @@ local tests = {
 	-- Review question (2026-11-22): the harness's GetData tag through Flip.
 	snapshotTest("harness tag on Tainted Lazarus through Flip", REHUD_2_8, fixtures.TLAZ_C4, {
 		{ "Flip", verdict("Flip", flip("Flip")) }, { "settle", settled }, { "Flip back", verdict("Flip back", flip("Flip back")) } }, STRICT),
-	snapshotTest("Strawman's Keeper killed", REHUD_2_8, { name = "Isaac with Strawman's Keeper holding c5", setup = { fresh(ISAAC), give(4),
+	snapshotTest("Strawman's Keeper killed", { "characters", "rehud-2.8", "vanilla", BATCH_TAG }, { name = "Isaac with Strawman's Keeper holding c5", setup = { fresh(ISAAC), give(4),
 		give(STRAWMAN), keeperJoins, giveType(5, KEEPER) }, done = keeperPresent }, {
 		{ "parents before the kill", parentsInfo("before the kill") }, { "kill the Keeper", killKeeper }, { "settle", settled },
 		{ "where its items went", keeperItems }, { "parents after the kill", parentsInfo("after the kill") } }, STRICT),
@@ -171,6 +205,23 @@ local tests = {
 		{ "select type-29 twin", birthrightFlip, deadFirst }, jrPair("Esau Jr. #1"), { "ids after Esau Jr. #1", idsInfo("after Esau Jr. #1") },
 		jrPair("Esau Jr. #2"), { "ids after Esau Jr. #2", idsInfo("after Esau Jr. #2") }, continued, { "ids after Continue", idsInfo("after Continue") },
 		{ "Flip after Continue", flipV("Flip after Continue") }, { "ids after Flip after Continue", idsInfo("after Flip after Continue") } }, STRICT_CONTINUE),
+	-- Recon: when the summoned Esau and the summoned Forgotten leave, and the player list before and after.
+	watched(snapshotTest("Soul of Jacob and Esau's Esau leaving", BATCH, fixture("Isaac holding Soul of Jacob and Esau",
+		{ fresh(ISAAC), addCard(Card.CARD_SOUL_JACOB) }, ISAAC), summoned({ "Soul of Jacob and Esau", soulJE }), { strict = true, limit = 700 })),
+	-- Then a drop press by any entity (does he switch to The Soul?) and an Exit & Continue.
+	watched(snapshotTest("Soul of the Forgotten's Forgotten leaving", { "characters", "vanilla", "exit-continue", BATCH_TAG }, fixtures.freshRun(ISAAC), {
+		summoned({ "Soul of the Forgotten", useCard(ids.SOUL_FORGOTTEN) }), { "drop press", dropOnce("drop press", { index = 0, any = true }) },
+		continued, { "parents after Continue", parentsInfo("after Continue") } }, { strict = true, limit = 1300 })),
+	-- Recon: Birthright given to Dead Tainted Lazarus while Tainted Lazarus is stored.
+	snapshotTest("Birthright on Dead Tainted Lazarus", BATCH, fixtures.FLIPPED, { { "ids before Birthright", idsInfo("before Birthright") },
+		{ "give Birthright", give(BIRTHRIGHT) }, { "players after Birthright", playerCount }, { "ids after Birthright", idsInfo("after Birthright") },
+		{ "Flip", flipV("Flip") }, { "ids after Flip", idsInfo("after Flip") } }, STRICT),
+	-- Recon: a character made Dead Tainted Lazarus without a Flip, by script (Clicker's roll cannot be chosen) and by `restart 38`.
+	snapshotTest("Isaac turned Dead Tainted Lazarus by ChangePlayerType", BATCH, fixture("Isaac holding c4", { fresh(ISAAC), give(4) }, ISAAC), {
+		{ "ChangePlayerType 38", changeType(DEAD_T_LAZ) }, { "pocket", pocketHeld }, { "ids", idsInfo("after ChangePlayerType") },
+		{ "Flip", flipV("Flip"), flipHeld }, { "ids after Flip", idsInfo("after Flip") } }, STRICT),
+	snapshotTest("restart 38", BATCH, fixtures.character({ type = DEAD_T_LAZ, name = "Dead Tainted Lazarus" }), {
+		{ "pocket", pocketHeld }, { "ids", idsInfo("after restart 38") }, { "Flip", flipV("Flip"), flipHeld }, { "ids after Flip", idsInfo("after Flip") } }, STRICT),
 }
 
 -- Recon: the characters items add, by UseCard (whether Soul of the Forgotten brings a Forgotten is unobserved), across

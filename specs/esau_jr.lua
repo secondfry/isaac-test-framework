@@ -221,7 +221,7 @@ local tests = {
 	-- Recon: Flip twins change after Esau Jr. (LJ <-> D, then DJ <-> LJ), then Clicker out of the live character; ReHUD sets each twin
 	-- once (roster.lua partnerOf), so a failure here is expected. TRACE lines log the engine and ReHUD every update from its restart on,
 	-- setup included, and none of the previous test's run.
-	{ name = "Flip twins change after Esau Jr., then Clicker", tags = { "esau_jr", "rehud", "rehud-2.8", "opt-in" }, limit = 450,
+	{ name = "Flip twins change after Esau Jr., then Clicker", tags = { "esau_jr", "rehud", "rehud-2.8", "opt-in", "batch-1206" }, limit = 450,
 		fixture = fixture(TLAZ_FLIPS.name .. ", traced", { TLAZ_FLIPS.setup[1], startAsserting, { table.unpack(TLAZ_FLIPS.setup, 2) } }, DEAD_T_LAZ), steps = {
 		give(ESAU_JR), esauJr("Esau Jr. D -> DJ"), named("DJ"), give(7), lookC("DJ"),
 		flip("Flip DJ -> LJ"), who("LJ"), lookC("LJ back"), flip("Flip LJ -> DJ"), who("DJ"), lookC("DJ back"),
@@ -247,6 +247,11 @@ local tests = {
 		replaceEsauJr(), { "Esau Jr. after the loss", verdict("Esau Jr. after the loss", esauJr("Esau Jr. after the loss")) },
 		{ "Esau Jr. after the loss #2", verdict("Esau Jr. after the loss #2", esauJr("Esau Jr. after the loss #2")) } }),
 }
+-- Recon: Esau Jr. pressed right after walking back onto its pedestal; PARENTS lines show whether the new character takes the presser's ControllerIndex.
+tests[#tests + 1] = test("Esau Jr. pressed right after a pedestal walk", { "esau_jr", "vanilla", "walk", "batch-1206" }, holding("Isaac", ISAAC), {
+	{ "parents before", record.parentsInfo("before") }, { "drop Esau Jr.", dropByHand, nil, 450 }, { "pick Esau Jr. up", pickByHand, nil, 450 },
+	jrPair("Esau Jr. after the walk"), { "parents after", record.parentsInfo("after the press") } }, { strict = true, limit = 1300 })
+
 -- Recon: each character's Esau Jr. character, its return, and both across Exit & Continue.
 perCharacter(tests, "esau_jr", "Esau Jr. press, press, Exit & Continue, press", fixtures.RECON_CHARACTERS,
 	function(c) return fixtures.character(c, { give(ESAU_JR) }, fixtures.owns(ESAU_JR)) end,

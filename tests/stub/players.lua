@@ -55,10 +55,14 @@ function PM:GetPlayerType() return self.t end
 function PM:GetCollectibleRNG() local s = self.seed; return {GetSeed=function() return s end} end
 function PM:GetCollectibleCount() local n = 0 for _, c in pairs(self.items) do n = n + c end return n end
 function PM:GetCollectibleNum(id, onlyOwned)
-  if onlyOwned then return self.items[id] or 0 end
-  local c = kinds(self)[id]
-  return c and c[1] + c[2] or 0
+  local n = self.items[id] or 0
+  if onlyOwned then return n end
+  -- kinds() counted per id, without building its table: the harness reads every item id each update
+  n = n + ((INNATE[self.t] or {})[id] or 0) + (self.zodiac == id and 1 or 0) + (self.bill == id and 1 or 0)
+  for _, w in ipairs(wisps) do if w.Player == self and w.SubType == id then n = n + 1 end end
+  return n
 end
+function PM:RemoveCollectible(id) self.items[id] = math.max(0, (self.items[id] or 0) - 1) end
 function PM:GetZodiacEffect() return self.zodiac end
 function PM:AddItemWisp(id) wisps[#wisps+1] = setmetatable({SubType=id, Player=self}, WM) end
 function PM:IsCoopGhost() return false end
@@ -68,7 +72,8 @@ function PM:SwapActiveItems()
   self.charge[0], self.charge[1], self.battery[0], self.battery[1] = self.charge[1], self.charge[0], self.battery[1], self.battery[0]
 end
 function PM:GetActiveCharge(s) return self.charge[s or 0] or 0 end
-local function full(p, s) local id = p:GetActiveItem(s) return id == 711 and 4 or MAX[id] or 0 end -- REP+ Flip takes 4, MaxCharges says 6
+-- REP+ pocket Flip takes 4, MaxCharges says 6; a primary-slot Flip charged 6 (session rehud-rework,flip)
+local function full(p, s) local id = p:GetActiveItem(s) return id == 711 and s == 2 and 4 or MAX[id] or 0 end
 function PM:SetActiveCharge(n, s) local f = full(self, s) self.charge[s or 0], self.battery[s or 0] = math.min(n, f), math.max(n - f, 0) end
 function PM:FullCharge(s) self.charge[s or 0], self.battery[s or 0] = full(self, s), 0 return true end
 function PM:NeedsCharge(s) return self:GetActiveCharge(s) < full(self, s) end

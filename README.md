@@ -125,7 +125,7 @@ The dry tests play `main.lua` under Lua 5.3 (Python `lupa`) against a fake engin
     .venv\Scripts\python -B -I tests\test_harness.py main.lua [test function ...]
     .venv\Scripts\python -B -I tests\test_report.py
 
-The full dry run takes about 8 minutes; name test functions to run a few. A new test needs its expected verdict in `WANT` in `tests\test_<spec>.py`, or the dry run fails. What each suite checks: [docs/dry-tests.md](docs/dry-tests.md).
+The full dry run takes about 4 minutes and prints each test function's `TIME`; name test functions to run a few. A new test needs its expected verdict in `WANT` in `tests\test_<spec>.py`, or the dry run fails. What each suite checks: [docs/dry-tests.md](docs/dry-tests.md).
 
 ## Docs
 

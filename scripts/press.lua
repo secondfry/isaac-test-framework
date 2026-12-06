@@ -158,7 +158,10 @@ local function press(label, id, slot, count, ceiling, who)
 			local presser = byHash(b.hash)
 			local c = slot ~= "card" and chargeOf(presser, id, slot)
 			if sameSeedForm(ctx, label, b, presser, c, index) then return true end
-			if c and c < b.charge and ctx.t >= 30 then error(label .. ": charge spent " .. b.charge .. " -> " .. c .. ", no new character after " .. ctx.t .. " updates") end
+			if c and c < b.charge and ctx.t >= 30 then
+				error(label .. ": charge spent " .. b.charge .. " -> " .. c .. ", no new character after " .. ctx.t .. " updates, MC_USE_ITEM "
+					.. callbacks.since(ctx.mark, ModCallbacks.MC_USE_ITEM, id) .. ", " .. polls)
+			end
 			-- shortcut: re-arms until a new character shows (the one-shot each update, the full press one update after its release, so
 			-- each is a fresh press), in case the first poll was not the use logic; a press shown late could fire twice, harmless while the
 			-- presser holds no battery or second card; count uses per swap before a test gives either.
@@ -309,6 +312,47 @@ local function dropOnce(label, who)
 	end)
 end
 
+-- Player 0's lineup, item seed and items, to compare around a press that should change none of them.
+local function stateText()
+	local p = Isaac.GetPlayer(0)
+	return lineupText() .. " | player 0 seed " .. seedOf(p) .. " items " .. heldItems(p)
+end
+
+-- One real press of `id` in `slot` by player 0, for an item that swaps no one (Flip off Tainted Lazarus, D4): charged full, pressed
+-- until the charge drops or the item leaves the slot, then 30 updates watched. Sets ctx.pressed = { before, after, charge, uses }.
+local function pressWatched(label, id, slot)
+	return act(label, function(ctx)
+		local p, H = Isaac.GetPlayer(0), HARNESS.press
+		local b = { hash = GetPtrHash(p), full = slot == POCKET, arms = 0, fired = H.fired, pressed = H.pressed,
+			button = slot == PRIMARY and ButtonAction.ACTION_ITEM or ButtonAction.ACTION_PILLCARD }
+		ctx.mark = callbacks.mark()
+		local read = prime(p, id, slot, b, H, label)
+		b.state = stateText()
+		arm(H, b)
+		P("PRESS", label, "button", b.button, (b.full and "full" or "one-shot") .. read)
+		return b
+	end, function(ctx, b)
+		local H, presser = HARNESS.press, byHash(b.hash)
+		local c = chargeOf(presser, id, slot)
+		if not b.spentAt then
+			if not (presser and (not c or c < b.charge)) then
+				if b.full then
+					if b.released then arm(H, b); b.released = nil elseif fullOver(H) then b.released = true end
+				elseif not H.oneShot then arm(H, b) end
+				return false, "not spent: charge " .. tostring(c) .. ", arms " .. b.arms
+			end
+			endPress()
+			b.spentAt = ctx.t
+		end
+		if ctx.t - b.spentAt < 30 then return false, "watching" end
+		local uses = callbacks.since(ctx.mark, ModCallbacks.MC_USE_ITEM, id)
+		ctx.pressed = { before = b.state, after = stateText(), charge = b.charge .. " -> " .. tostring(c), uses = uses }
+		P("INFO", ctx.name, label, "charge", ctx.pressed.charge, "MC_USE_ITEM", uses, "arms", b.arms, "fired", H.fired - b.fired,
+			"pressed", H.pressed - b.pressed, "|", b.state, "->", ctx.pressed.after)
+		return true
+	end)
+end
+
 local function deadFirst() return Isaac.GetPlayer(0):GetPlayerType() == DEAD_T_LAZ end
 
 -- Player 0 swaps its two Esau Jr. copies (primary and Schoolbag) by a real drop press, SwapActiveItems as the fallback. Both slots hold
@@ -331,5 +375,5 @@ return {
 	onUse = onUse, onPlayerUpdate = onPlayerUpdate, onInput = onInput, onVetoPre = onVetoPre, onClickerUse = onClickerUse,
 	onVetoUpdate = onVetoUpdate, teardown = teardown, press = press, flip = flip, esauJr = esauJr, soulJE = soulJE,
 	clicker = clicker, cancelledClicker = cancelledClicker, clickerWithin60 = clickerWithin60, birthrightFlip = birthrightFlip, dropPress = dropPress,
-	toSlot = toSlot, dropOnce = dropOnce, deadFirst = deadFirst, swapCopies = swapCopies,
+	toSlot = toSlot, dropOnce = dropOnce, pressWatched = pressWatched, deadFirst = deadFirst, swapCopies = swapCopies,
 }

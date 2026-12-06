@@ -14,6 +14,8 @@ WANT = {  # each test's verdict under `tags all` when nothing fails, by "continu
     "continue > Esau Jr. copy picked up after Exit & Continue brings its character back": "RECORDED",
     "continue > Tainted Lazarus's Esau Jr. characters across Exit & Continue, then a Flip": "RECORDED",
     "continue > Lazarus Jr. given Birthright, Flip, then Exit & Continue": "RECORDED",
+    "continue > Tainted Lazarus's Esau Jr. characters, then a Flip without a Continue": "RECORDED",
+    "continue > Isaac Jr. with the stored Isaac's items across Exit & Continue": "RECORDED",
 }
 MODE = "tags continue"
 
@@ -52,7 +54,7 @@ def test_same_seed(path):
     assert not any(s.startswith(f"PROBE INFO {LOST} ") and "never happened" in s for s in log)
     print("PASS a press that keeps the seed is logged as data:", same[0])
     # Only press #1 keeps the seed: its TIMING watch is dropped, not woken by #2's new seed under #1's label
-    log = dry.run(path, mode=MODE, jrSameSeed=1)  # STORED plays the session's first Esau Jr. press
+    log = dry.run(path, mode="tags exit-continue", jrSameSeed=1)  # STORED plays the session's first Esau Jr. press
     got = dry.finished(log, "Esau Jr. #1 keeps the seed", path)
     assert got[STORED] == dry.want()[STORED], got[STORED]
     assert any(s.startswith(f"PROBE INFO {STORED} Esau Jr. #1 new form, same seed ") for s in log)

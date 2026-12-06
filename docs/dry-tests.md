@@ -9,7 +9,7 @@ Tests of the harness itself, outside the game. Commands run from the repo root.
     .venv\Scripts\python -B -I tests\test_harness.py main.lua [test function ...]
     .venv\Scripts\python -B -I tests\test_report.py
 
-`-I` ignores user site-packages, so install lupa into the virtual environment, not with `pip install --user`. Run one suite at a time. The full dry run takes about 8 minutes; name test functions to run a few. The tool tests need `pwsh`.
+`-I` ignores user site-packages, so install lupa into the virtual environment, not with `pip install --user`. Run one suite at a time. The full dry run takes about 4 minutes and prints each test function's `TIME`; name test functions to run a few. The tool tests need `pwsh`.
 
 ## What they cover
 

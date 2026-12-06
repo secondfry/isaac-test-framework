@@ -79,9 +79,9 @@ end
 
 -- Copies of every item p holds by id: GetCollectibleNum(id, false), so wisps and the Zodiac copy count too.
 local function itemCounts(p)
-	local t = {}
+	local t, num = {}, p.GetCollectibleNum -- looked up once: this loop runs over every item id each update
 	for _, id in ipairs(ITEM_IDS) do
-		local n = p:GetCollectibleNum(id, false)
+		local n = num(p, id, false)
 		if n > 0 then t[id] = n end
 	end
 	return t

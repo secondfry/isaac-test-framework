@@ -52,6 +52,7 @@ What no session has shown is marked unobserved, and stays a recon test (no asser
 - A stored presser's spend (Esau Jr., Flip without Birthright) can be read on its own entity on `MC_INPUT_ACTION` and `MC_POST_PLAYER_UPDATE`, after its `MC_USE_ITEM` and before the engine stores it. Observed in game (runs 6 and 7).
 - The charge seems to travel with the item between forms: Esau Jr.'s new form arrived with the presser's remaining charge, and the first form came back with what the second had left. One sample per item (run 6); whether a fresh Dead form starts full on its own is unobserved.
 - Clicker changes the type before `MC_USE_ITEM`; a Clicker vetoed in `MC_PRE_USE_ITEM` spends its charge, keeps the type and fires no `MC_USE_ITEM`. Observed in game (obsx1).
+- `giveitem c711` off Tainted Lazarus (Isaac, Jacob, Isaac Jr.) puts Flip in the primary slot at charge 6; a real `ACTION_ITEM` press spends it 6 -> 0 and for 30 updates changes nothing else (type, seed, GetPtrHash, items, player count, pedestal items); Isaac Jr.'s Flip did not bring back the stored Isaac. Observed in game (session `rehud-rework,flip`, J511, 2026-11-24).
 - `MC_POST_PLAYER_UPDATE` runs twice per game frame. Observed in game (obsya1).
 
 ## Revives

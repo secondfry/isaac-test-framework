@@ -12,7 +12,7 @@ from lupa.lua53 import LuaRuntime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT = os.path.join(HERE, "..", "tools", "report.py")
-STUB_FILES = ["api.lua", "players.lua", "characters.lua", "input.lua", "console.lua", "rehud.lua"]  # load order: rehud.lua registers its update first
+STUB_FILES = ["api.lua", "players.lua", "characters.lua", "input.lua", "console.lua", "rehud.lua", "session.lua"]  # load order: rehud.lua registers its update first
 RESULT = re.compile(r"^PROBE RESULT (.+?) (PASS \d+ assertions|FAIL |RECORDED|SKIP )")
 NOT_MODULES = {"test_harness", "test_report"}  # the entry, and report.py's own tests (run on their own)
 # A planned test as the runner holds it: its full name, tags, limit in updates (None: none), snapshot test or not, onStepError (None).
@@ -102,30 +102,8 @@ def run(path, mode="tags all", on_exit="continue", render_every=1, continue_afte
     g.modData = mode
     for k, v in flags.items():
         g[k] = v
-    g.startRun(3, False)
-    seen, late = 0, []
-    for update in range(1, 200001):
-        if g.pendingStart is not None:
-            t = g.pendingStart
-            g.pendingStart = None
-            g.startRun(t, False)
-        target = walk(g)
-        if target:
-            g.fakeUserWalk(target)
-        g.engineInput()
-        g.fire(1)
-        if update % render_every == 0:
-            g.fire(2)
-        log = g.LOG
-        size = len(log)
-        if any("ACTION exit to the menu and Continue now by type" in log[i] for i in range(seen + 1, size + 1)):
-            late.append(update + continue_after)
-        while late and late[0] <= update:
-            late.pop(0)
-            g.startRun(0, on_exit == "continue")
-        seen = size
-        if log[size] == "PROBE HARNESS DONE":
-            break
+    custom = None if walk is walk_target else (lambda _: walk(g))
+    update = g.drySession(200000, render_every, continue_after, on_exit == "continue", custom)
     run.saved, run.saves, run.updates = g.SAVED, list(g.SAVES.values()), update
     return list(g.LOG.values())
 

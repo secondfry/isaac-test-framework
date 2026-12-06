@@ -22,7 +22,8 @@ end
 local function pair(a, b) a.partner, b.partner = b, a return b end
 function PM:AddCollectible(id)
   self.items[id] = (self.items[id] or 0) + 1
-  if id == 45 or id == 105 or id == 482 or id == 703 then -- an active: the held one moves to a free Schoolbag slot, else is lost
+  -- Flip given off Tainted Lazarus lands in the primary slot (session rehud-rework,flip)
+  if id == 45 or id == 105 or id == 482 or id == 703 or (id == 711 and not tlaz(self.t)) then -- an active: the held one moves to a free Schoolbag slot, else is lost
     local kept = self.items[534] and self.active and not self.secondary
     if kept then self.secondary, self.copy2 = self.active, self.copy
     elseif self.active then self.items[self.active] = nil end
@@ -57,6 +58,7 @@ end
 -- Flip, Esau Jr. and Clicker on player `p`. A stored form's charge travels with the item: the new form arrives with what the presser
 -- had left (run 6: one sample per item).
 function swapForm(p, id)
+  if id == 711 and not tlaz(p.t) then return end -- spent, nothing else changes (session rehud-rework,flip)
   if id == 711 and players[2] and tlaz(players[2].t) then players[1], players[2] = players[2], players[1]
   elseif id == 703 and jrSameSeed then
     if math.type(jrSameSeed) == "integer" then jrSameSeed = jrSameSeed > 1 and jrSameSeed - 1 end

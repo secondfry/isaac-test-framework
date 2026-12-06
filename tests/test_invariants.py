@@ -46,8 +46,9 @@ def test_wrong_floor(path):
     print("PASS a wrong ReHUD floor fails:", got[TEST3][:90])
 
 
-def test_invariants(path):
-    for flag, mode, why, names in INVARIANT_MODES:
+def invariant_test(flag, mode, why, names):
+    """One session per negative mode, so each stays a test of its own size."""
+    def test(path):
         log = dry.run(path, mode=mode, **{flag: True})
         hits = {n for n, v in dry.finished(log, flag, path).items() if dry.fails(v, why)}
         assert hits == names(looked(path)), f"{flag} ({mode}): invariant fired in {sorted(hits)}"
@@ -57,6 +58,8 @@ def test_invariants(path):
             reasons = verdict.removeprefix("NEEDS ANALYSIS: ").split("; ")
             assert code == 1 and verdict.startswith("NEEDS ANALYSIS: ") and f"{TEST3} FAIL" in reasons, (code, verdict)
             print("PASS report.py on a failing session:", verdict[:60])
+    test.__name__ = f"test_invariant_{flag}_{mode.replace(' ', '_').replace('-', '_')}"
+    return test
 
 
-TESTS = [test_wrong_floor, test_invariants]
+TESTS = [test_wrong_floor] + [invariant_test(*m) for m in INVARIANT_MODES]

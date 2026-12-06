@@ -66,7 +66,8 @@ def test_all(path):
     swaps = [s for s in log if s.startswith("PROBE SWAP ")]
     stored = [s for s in swaps if " spent stored presser charge, " in s]
     same = [s for s in log if s.startswith("PROBE INFO ") and " new form, same seed " in s]  # a fresh copy's form on its presser's seed
-    assert presses and len(presses) == len(swaps) + len(same) and stored, (len(presses), len(swaps), len(same), len(stored))
+    unswapped = [s for s in log if s.startswith("PROBE INFO ") and " MC_USE_ITEM " in s and " arms " in s]  # press.pressWatched
+    assert presses and len(presses) == len(swaps) + len(same) + len(unswapped) and stored, (len(presses), len(swaps), len(same), len(stored))
     assert not any("(seed holds no" in s for s in swaps)
     print("PASS every swap logged a spend:", len(swaps), "swaps,", len(stored), "by a stored presser")
     # report.py asks for analysis only of the steps a WANT expects unreached in the stub (the temporary Esau never leaves there)

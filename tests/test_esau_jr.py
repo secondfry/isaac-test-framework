@@ -24,7 +24,7 @@ RECORDED = [  # the other snapshot tests
     "Tainted Lazarus's Esau Jr. character loses Esau Jr. and gets it back", "Tainted Lazarus's Esau Jr. character uses Clicker's effect",
     "Isaac's Esau Jr. character loses Esau Jr. and gets it back", "Tainted Lazarus loses Esau Jr. after a round trip, returns recorded",
     "Esau Jr. and Flip with Birthright twins", "Esau Jr. character of a flipped-back Tainted Lazarus flips, then turns Dead Tainted Lazarus",
-    "Tainted Lazarus loses Esau Jr. after a round trip, verdict per press", *PRESSES,
+    "Tainted Lazarus loses Esau Jr. after a round trip, verdict per press", "Esau Jr. pressed right after a pedestal walk", *PRESSES,
 ]
 # Each test's verdict under `tags all` when nothing fails, by "esau_jr > <test>"
 RECON = "Esau Jr. press, press, Exit & Continue, press"

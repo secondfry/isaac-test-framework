@@ -1,5 +1,10 @@
 -- What Exit & Continue keeps: the stored twin, item copies, Esau Jr. characters and the temporary Esau. Each test asks the user for one
 -- Exit & Continue, so the runner plays them last.
+local P = include("scripts.log").P
+local engine = include("scripts.game")
+local itemCounts, countsText = engine.itemCounts, engine.countsText
+local characters = include("scripts.characters")
+local named, byName = characters.named, characters.byName
 local rehud = include("scripts.rehud")
 local keyOf, storedSettling, isSettling = rehud.keyOf, rehud.storedSettling, rehud.isSettling
 local console = include("scripts.console")
@@ -69,7 +74,7 @@ local tests = {
 			jrPair("Esau Jr. #3"), jrPair("Esau Jr. #4") }, SNAPSHOT),
 	-- The temporary Esau and Strawman's Keeper across Exit & Continue: their Parent, ControllerIndex and numbers before and after.
 	-- The Soul first: its swap wants 2 players, and giveitem goes to a Keeper once one exists.
-	snapshotTest("temporary Esau and Strawman's Keeper across Exit & Continue", { "continue", "rehud", "rehud-2.8", "exit-continue" },
+	snapshotTest("temporary Esau and Strawman's Keeper across Exit & Continue", { "continue", "rehud", "rehud-2.8", "exit-continue", "batch-1206" },
 		fixtures.fixture("Isaac holding Soul of Jacob and Esau", { fresh(ISAAC), give(4), addCard(Card.CARD_SOUL_JACOB) }, ISAAC, fixtures.owns(4)),
 		{ { "Soul of Jacob and Esau", soulJE }, { "give Strawman", give(STRAWMAN) },
 			{ "Strawman Keeper", keeperJoins },
@@ -101,17 +106,40 @@ tests[#tests + 1] = watched(snapshotTest("Esau Jr. copy picked up after Exit & C
 		{ "B picks up copy 1", pickByHand, nil, WALK }, { "step off", stepOff }, jrPair("copy 1: B -> Isaac") },
 	{ strict = true, limit = 2400 }))
 -- A flips to Dead B and back, A's Esau Jr. makes LJ (on B's seed), LJ flips to B, B's Esau Jr. makes DLJ; who does DLJ's Flip bring after the Continue?
-tests[#tests + 1] = watched(snapshotTest("Tainted Lazarus's Esau Jr. characters across Exit & Continue, then a Flip", REWORK, fixtures.TLAZ_JR, {
-	{ "Flip A -> B", flipV("Flip A -> B") }, { "give c5", give(5) }, { "Flip B -> A", flipV("Flip B -> A") }, jrPair("Esau Jr. A -> LJ"),
-	{ "give c6", give(6) }, { "Flip LJ -> B", flipV("Flip LJ -> B") }, { "re-give c703", regiveEsauJr() }, jrPair("Esau Jr. B -> DLJ"),
-	{ "give c7", give(7) }, { "ids before the exit", idsInfo("before the exit") }, continued, { "ids after Continue", idsInfo("after Continue") },
-	{ "Flip by DLJ", flipV("Flip by DLJ") }, { "ids after Flip", idsInfo("after Flip") } }, SNAPSHOT))
+local function dljFlip(exit)
+	return { { "Flip A -> B", flipV("Flip A -> B") }, { "give c5", give(5) }, { "Flip B -> A", flipV("Flip B -> A") }, jrPair("Esau Jr. A -> LJ"),
+		{ "give c6", give(6) }, { "Flip LJ -> B", flipV("Flip LJ -> B") }, { "re-give c703", regiveEsauJr() }, jrPair("Esau Jr. B -> DLJ"),
+		{ "give c7", give(7) }, { "ids before the exit", idsInfo("before the exit") }, exit, { "ids after Continue", idsInfo("after Continue") },
+		{ "Flip by DLJ", flipV("Flip by DLJ") }, { "ids after Flip", idsInfo("after Flip") } }
+end
+tests[#tests + 1] = watched(snapshotTest("Tainted Lazarus's Esau Jr. characters across Exit & Continue, then a Flip", REWORK, fixtures.TLAZ_JR,
+	dljFlip(continued), SNAPSHOT))
+-- Recon: the same new Dead Tainted Lazarus Jr.'s Flip without the Continue (sessions 5a, 5b saw it bring LJ after one).
+tests[#tests + 1] = watched(snapshotTest("Tainted Lazarus's Esau Jr. characters, then a Flip without a Continue",
+	{ "continue", "vanilla", "batch-1206" }, fixtures.TLAZ_JR, dljFlip({}), SNAPSHOT))
 -- Lazarus Jr. (LJ) given Birthright: is its twin the stored Dead Lazarus D (D's label and c5) or a new character? Then Flip and Exit & Continue.
 tests[#tests + 1] = watched(snapshotTest("Lazarus Jr. given Birthright, Flip, then Exit & Continue", REWORK, fixtures.TLAZ_JR, {
 	{ "Flip A -> D", flipV("Flip A -> D") }, { "give c5", give(5) }, { "Flip D -> A", flipV("Flip D -> A") }, jrPair("Esau Jr. A -> LJ"),
 	{ "give c6", give(6) }, { "ids of LJ", idsInfo("of LJ") }, { "give Birthright", give(BIRTHRIGHT) }, { "players after Birthright", playerCount },
 	{ "ids after Birthright", idsInfo("after Birthright") }, { "Flip", flipV("Flip") }, { "ids after Flip", idsInfo("after Flip") },
 	continued, { "ids after Continue", idsInfo("after Continue") } }, SNAPSHOT))
+
+-- Player 0's items made the same as character `n`'s when it last played, by AddCollectible and RemoveCollectible.
+local function sameItemsAs(n)
+	return function(ctx)
+		local p, want = Isaac.GetPlayer(0), byName(n).items
+		local have = itemCounts(p)
+		for id, k in pairs(have) do for _ = 1, k - (want[id] or 0) do p:RemoveCollectible(id) end end
+		for id, k in pairs(want) do for _ = 1, k - (have[id] or 0) do p:AddCollectible(id) end end
+		P("INFO", ctx.name, "items", countsText(have), "->", countsText(itemCounts(p)), "want", countsText(want))
+	end
+end
+-- Recon: an Isaac Jr. holding the same items as the stored Isaac, across Exit & Continue: ids, types, seeds and items, then the press back.
+tests[#tests + 1] = watched(snapshotTest("Isaac Jr. with the stored Isaac's items across Exit & Continue",
+	{ "continue", "vanilla", "exit-continue", "batch-1206" }, isaacJr, {
+	{ "name Isaac", named("Isaac") }, jrPair("Esau Jr.: Isaac -> Isaac Jr."), { "same items as Isaac", sameItemsAs("Isaac") },
+	{ "ids before the exit", idsInfo("before the exit") }, continued, { "ids after Continue", idsInfo("after Continue") },
+	jrPair("Esau Jr.: back to Isaac"), { "ids after the press", idsInfo("after the press") } }, SNAPSHOT))
 
 -- Recon: what Exit & Continue keeps of each character's ids (record.idsInfo) and state.
 perCharacter(tests, "continue", "start, then Exit & Continue", fixtures.RECON_CHARACTERS, fixtures.character, function()

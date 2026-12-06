@@ -77,13 +77,13 @@ class Reader:
     """One pass over the log: each PROBE line goes to the handler of its prefix, every other line to the guard and error scan."""
 
     def __init__(self):
-        self.s, self.open, self.seg, self.recent = Session(), None, [], []
+        self.s, self.open, self.seg, self.recent, self.probed = Session(), None, [], [], False
 
     def feed(self, raw):
         raw = raw.rstrip("\r\n")
         if raw.startswith(ENGINE):
             self.s.version = raw[len("[INFO] - "):]
-        if guard_hit(raw):
+        if self.probed and guard_hit(raw):  # Steam's mod updates and their Lua reset at game start come before the harness runs
             self.s.guard.append(raw.strip())
         was = self.open
         if was:
@@ -92,6 +92,7 @@ class Reader:
         if not m:
             self.scan_error(raw)
             return
+        self.probed = True
         text = m.group(1)
         handler = next((h for prefix, h in HANDLERS if text.startswith(prefix)), None)
         if handler:

@@ -145,7 +145,11 @@ def test_guard():
     in_debug = ["[INFO] - Lua Debug: [INFO] - Updating mod 'x'", "[INFO] - Lua Debug: [INFO] - Lua is resetting!"]
     code, out, _, _ = run(session(PASSING, in_debug, later, total=2), specs)
     assert (code, out[-1]) == (0, "ALL PASS"), out
-    print("PASS log guard: mod update and Lua reset fail later tests, not inside Lua Debug lines")
+    # Steam's updates at game start, before the harness's first PROBE line (vanilla session of 2026-12-06)
+    before = ["[INFO] - Updating mod ' Mod Config Menu - Impure'", "[INFO] - Lua is resetting!"]
+    code, out, data, _ = run(before + session(PASSING, later), specs)
+    assert (code, out[-1], data["session"]["guard"]) == (0, "ALL PASS", []), out
+    print("PASS log guard: mod update and Lua reset fail later tests, not before the harness starts or inside Lua Debug lines")
 
 
 def test_json():

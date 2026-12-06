@@ -1,6 +1,8 @@
 -- The dry session loop, in Lua so each update costs no Python round trip: tests/dry.py run() calls it once per session.
 -- `walk(HARNESS)`, when given, names the pedestal a manual walk targets; else the started walk step's own target.
 local ASK = "ACTION exit to the menu and Continue now by type"
+-- The pedestal item a started manual walk step asks the user to walk onto, or nil.
+function walkTarget(H) local m = H.session and H.session.manual return m and m.kind == "walk" and m.target or nil end
 function drySession(maxUpdates, renderEvery, continueAfter, continues, walk)
   startRun(3, false)
   local seen, late, update = 0, {}, 0
@@ -11,12 +13,7 @@ function drySession(maxUpdates, renderEvery, continueAfter, continues, walk)
       pendingStart = nil
       startRun(t, false)
     end
-    local target
-    if walk then target = walk(HARNESS)
-    else
-      local m = HARNESS.session and HARNESS.session.manual
-      target = m and m.kind == "walk" and m.target or nil
-    end
+    local target = (walk or walkTarget)(HARNESS)
     if target then fakeUserWalk(target) end
     engineInput()
     fire(1)

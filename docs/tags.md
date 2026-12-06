@@ -17,8 +17,8 @@ Line 1 of `data\isaac_test_framework\save<slot>.dat` in the game folder (the van
 
 Tag a test with its spec's name, `vanilla` or `rehud`, and each manual step it asks for.
 
-- One per spec: `hello`, `engine`, `continue`, `characters`, `esau_jr`, `base_change`, `item_copies`, `regressions`, `revive`, `flip` (Flip and Missing No. on characters other than Tainted Lazarus), `inventory` (recon: Clicker's item removal, D4, D4 under TMTRAINER, Genesis).
-- `batch-1206`: the recon batch of 2026-12-06 (summoned characters leaving, Strawman's Keeper killed and across a Continue, Birthright on Dead Tainted Lazarus, Dead Tainted Lazarus without a Flip, an Isaac Jr. with the stored character's items, Esau Jr. after a pedestal walk, Flip chains then Clicker, inventory items) and the Flip tests it turned into assertions.
+- One per spec: `hello`, `engine`, `continue`, `characters`, `esau_jr`, `base_change`, `item_copies`, `regressions`, `revive`, `flip` (Flip and Missing No. on characters other than Tainted Lazarus), `inventory` (recon: Clicker, D4, D4 under TMTRAINER, Genesis).
+- `batch-1206`: the recon batch of 2026-12-06 (summoned characters leaving, Strawman's Keeper killed and across a Continue, Birthright on Dead Tainted Lazarus, Dead Tainted Lazarus without a Flip, a Dead Tainted Lazarus Jr.'s Flip without a Continue, an Isaac Jr. with the stored character's items, Esau Jr. after a pedestal walk, Flip chains then Clicker, inventory items) and the Flip tests it turned into assertions.
 - `vanilla` (no ReHUD needed) or `rehud` (reads ReHUD).
 - `exit-continue`: asks for an Exit & Continue; these tests play last, back to back.
 - `walk`: asks for pedestal walks. `drop`: asks for a drop press.
@@ -36,17 +36,17 @@ From the runner's plan (`dry.plan`): the tests, the Exit & Continues and pedesta
 
 | Tags line | Tests | Exit & Continues | Walks | Worst case, tests with a limit | Tests without a limit |
 |---|---|---|---|---|---|
-| (empty) | 88 | 0 | 4 | 25021 updates (13.9 min) | 34 |
-| `tags all` | 128 | 40 | 6 | 63721 (35.4 min) | 37 |
+| (empty) | 88 | 0 | 4 | 27821 updates (15.5 min) | 30 |
+| `tags all` | 128 | 40 | 6 | 66521 (37.0 min) | 33 |
 | `base_change` | 15 | 7 | 0 | 9531 (5.3 min) | 3 |
-| `batch-1206` | 19 | 3 | 2 | 10931 (6.1 min) | 4 |
+| `batch-1206` | 19 | 3 | 2 | 13731 (7.6 min) | 0 |
 | `characters` | 23 | 9 | 0 | 14111 (7.8 min) | 3 |
 | `continue` | 18 | 17 | 2 | 16401 (9.1 min) | 3 |
 | `drop` | 3 | 0 | 0 | 1336 (0.7 min) | 0 |
 | `engine` | 5 | 0 | 0 | - | 5 |
 | `esau_jr` | 47 | 7 | 4 | 20341 (11.3 min) | 13 |
 | `exit-continue` | 40 | 40 | 2 | 38701 (21.5 min) | 3 |
-| `flip` | 5 | 0 | 0 | 446 (0.2 min) | 4 |
+| `flip` | 5 | 0 | 0 | 3246 (1.8 min) | 0 |
 | `hello` | 3 | 0 | 0 | 446 (0.2 min) | 2 |
 | `inventory` | 4 | 0 | 0 | 2401 (1.3 min) | 0 |
 | `item_copies` | 4 | 0 | 0 | - | 4 |
@@ -58,5 +58,5 @@ From the runner's plan (`dry.plan`): the tests, the Exit & Continues and pedesta
 | `revive` | 7 | 0 | 0 | 4693 (2.6 min) | 1 |
 | `seed` | 1 | 0 | 0 | 446 (0.2 min) | 0 |
 | `stored-character` | 12 | 0 | 0 | 5341 (3.0 min) | 0 |
-| `vanilla` | 60 | 33 | 4 | 44106 (24.5 min) | 11 |
+| `vanilla` | 60 | 33 | 4 | 46906 (26.1 min) | 7 |
 | `walk` | 3 | 1 | 6 | 4801 (2.7 min) | 0 |

@@ -25,7 +25,8 @@ end
 
 -- `before` (steps), then Flip given and pressed once from the primary slot: spent, and nothing else changed.
 local function flipDoesNothing(name, fixture, before, label)
-	return { name = name, tags = { "flip", "vanilla", BATCH }, fixture = fixture, steps = {
+	-- limit: pressWatched's 600-update ceiling, its 30 watched updates, and the setup
+	return { name = name, tags = { "flip", "vanilla", BATCH }, fixture = fixture, limit = 700, steps = {
 		before, give(FLIP),
 		function(ctx)
 			expect(ctx, "engine: giveitem puts Flip in the primary slot", Isaac.GetPlayer(0):GetActiveItem(PRIMARY), FLIP)

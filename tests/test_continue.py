@@ -54,6 +54,7 @@ def test_same_seed(path):
     assert not any(s.startswith(f"PROBE INFO {LOST} ") and "never happened" in s for s in log)
     print("PASS a press that keeps the seed is logged as data:", same[0])
     # Only press #1 keeps the seed: its TIMING watch is dropped, not woken by #2's new seed under #1's label
+    # exit-continue: under "tags continue" the Flip-without-Continue test plays first and would take press #1
     log = dry.run(path, mode="tags exit-continue", jrSameSeed=1)  # STORED plays the session's first Esau Jr. press
     got = dry.finished(log, "Esau Jr. #1 keeps the seed", path)
     assert got[STORED] == dry.want()[STORED], got[STORED]

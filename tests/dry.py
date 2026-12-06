@@ -87,8 +87,7 @@ def load(lua, path, specs=None):
 
 def walk_target(g):
     """The pedestal item a started manual walk step asks the user to walk onto, or None."""
-    m = g.HARNESS.session.manual
-    return m.target if m and m.kind == "walk" else None
+    return g.walkTarget(g.HARNESS)
 
 
 def run(path, mode="tags all", on_exit="continue", render_every=1, continue_after=0, loader=load, walk=walk_target, **flags):

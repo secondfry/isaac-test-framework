@@ -13,6 +13,7 @@ function resetSeeds() seedN = 100 end
 resetSeeds()
 PM = {}; PM.__index = PM
 function tlaz(t) return t == 29 or t == 38 end
+FLIP_PRIMARY = {[0]=true, [19]=true} -- seen on Isaac, Isaac Jr. and Jacob (session rehud-rework,flip)
 local INNATE = {[2]={[46]=1}} -- innate copies by player type: Cain's Lucky Foot
 function newPlayer(t, parent)
   seedN = seedN + 1
@@ -58,8 +59,9 @@ function PM:GetCollectibleNum(id, onlyOwned)
   local n = self.items[id] or 0
   if onlyOwned then return n end
   -- kinds() counted per id, without building its table: the harness reads every item id each update
-  n = n + ((INNATE[self.t] or {})[id] or 0) + (self.zodiac == id and 1 or 0) + (self.bill == id and 1 or 0)
-  for _, w in ipairs(wisps) do if w.Player == self and w.SubType == id then n = n + 1 end end
+  local innate = INNATE[self.t] -- no `or {}`: a table per call made this read most of a dry update's cost
+  n = n + (innate and innate[id] or 0) + (self.zodiac == id and 1 or 0) + (self.bill == id and 1 or 0)
+  for i = 1, #wisps do local w = wisps[i] if w.Player == self and w.SubType == id then n = n + 1 end end
   return n
 end
 function PM:RemoveCollectible(id) self.items[id] = math.max(0, (self.items[id] or 0) - 1) end

@@ -20,8 +20,10 @@ def swapping(path):
 
 
 def spend_why(name):
-    if name.startswith("flip > "):  # pressWatched: a Flip that swaps no one waits for its spend (Isaac Jr.'s Esau Jr. press fails first)
-        return ("not spent: charge ", "spent nothing: stored presser seen with no drop after its use")
+    if name == "flip > Isaac Jr. given Flip uses it":  # its Esau Jr. press fails first
+        return "spent nothing: stored presser seen with no drop after its use"
+    if name.startswith("flip > "):  # pressWatched: a Flip that swaps no one waits for its spend
+        return "not spent: charge "
     return "spent nothing: charge" if name in CHARGE else "spent nothing: card count" if name in CARD else \
         "spent nothing: stored presser seen with no drop after its use"
 
@@ -76,16 +78,18 @@ def press_ignored(spec):
     mode = f"tags {spec}"
 
     def test(path):
+        assert set(SPECS) == {t.name.split(" > ")[0] for t in dry.plan(path)}, "SPECS differs from main.lua's specs"
         log = dry.run(path, mode=mode, ignorePress=True)
         if spec == "esau_jr":
             assert any("esau_jr > Tainted Lazarus's Esau Jr. character loses Esau Jr. and gets it back 2 Esau Jr. never happened:" in s for s in log)
             assert not any(s == "PROBE CMD giveitem c105" for s in log)
         got = dry.finished(log, mode, path)
         want = {**dry.expected(path, mode), **{n: "RECORDED" for n in VETOED if spec == "base_change"}}
-        dry.expect_results(got, mode, want, ("no new character, arms ", "not spent: charge ", "test limit "),
-                           [t.name for t in dry.plan(path) if t.name.startswith(spec + " > ") and (t.name in swapping(path)
-                            or ("opt-in" in t.tags and not t.snapshot))], cut=True)  # a tag line names the opt-in ones too
+        fails = [t.name for t in dry.plan(path) if t.name.startswith(spec + " > ") and (t.name in swapping(path)
+                 or ("opt-in" in t.tags and not t.snapshot))]  # a tag line names the opt-in ones too
+        dry.expect_results(got, mode, want, ("no new character, arms ", "not spent: charge ", "test limit "), fails, cut=True)
         stuck = [s for s in log if s.startswith("PROBE STUCK ")]
+        assert stuck or not fails, f"{mode}: presses ignored but no wait logged STUCK"
         if not stuck:
             return print(f"PASS {mode} with presses ignored: nothing stuck")
         assert stuck[0].endswith(" 60"), stuck[:1]

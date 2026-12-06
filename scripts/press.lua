@@ -97,6 +97,13 @@ local function arm(H, b)
 	b.arms = b.arms + 1
 end
 
+-- Presses again while nothing happened: the one-shot each update, the full press one update after its release, so each is a fresh press.
+local function rearm(H, b)
+	if b.full then
+		if b.released then arm(H, b); b.released = nil elseif fullOver(H) then b.released = true end
+	elseif not H.oneShot then arm(H, b) end
+end
+
 -- Readies the presser `p` for a press of `id`: a card's count, or the active charged full (so a drop is visible) and watched; returns
 -- the PRESS line's charge text.
 local function prime(p, id, slot, b, H, label)
@@ -165,9 +172,7 @@ local function press(label, id, slot, count, ceiling, who)
 			-- shortcut: re-arms until a new character shows (the one-shot each update, the full press one update after its release, so
 			-- each is a fresh press), in case the first poll was not the use logic; a press shown late could fire twice, harmless while the
 			-- presser holds no battery or second card; count uses per swap before a test gives either.
-			if b.full then
-				if b.released then arm(H, b); b.released = nil elseif fullOver(H) then b.released = true end
-			elseif not H.oneShot then arm(H, b) end
+			rearm(H, b)
 			return false, "no new character, " .. polls -- fired 0: the use logic never polled the press
 		end
 		H.oneShot, H.full, H.fullPolled, H.pressHash = nil, nil, nil, nil
@@ -335,10 +340,8 @@ local function pressWatched(label, id, slot)
 		local H, presser = HARNESS.press, byHash(b.hash)
 		local c = chargeOf(presser, id, slot)
 		if not b.spentAt then
-			if not (presser and (not c or c < b.charge)) then
-				if b.full then
-					if b.released then arm(H, b); b.released = nil elseif fullOver(H) then b.released = true end
-				elseif not H.oneShot then arm(H, b) end
+			if presser and c and c >= b.charge then
+				rearm(H, b)
 				return false, "not spent: charge " .. tostring(c) .. ", arms " .. b.arms
 			end
 			endPress()
@@ -347,7 +350,7 @@ local function pressWatched(label, id, slot)
 		if ctx.t - b.spentAt < 30 then return false, "watching" end
 		local uses = callbacks.since(ctx.mark, ModCallbacks.MC_USE_ITEM, id)
 		ctx.pressed = { before = b.state, after = stateText(), charge = b.charge .. " -> " .. tostring(c), uses = uses }
-		P("INFO", ctx.name, label, "charge", ctx.pressed.charge, "MC_USE_ITEM", uses, "arms", b.arms, "fired", H.fired - b.fired,
+		P("INFO", ctx.name, label, (presser and "" or "presser gone, ") .. "charge",ctx.pressed.charge, "MC_USE_ITEM", uses, "arms", b.arms, "fired", H.fired - b.fired,
 			"pressed", H.pressed - b.pressed, "|", b.state, "->", ctx.pressed.after)
 		return true
 	end)

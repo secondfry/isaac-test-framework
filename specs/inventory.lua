@@ -1,5 +1,5 @@
--- Recon: items that change a character's inventory (Clicker's item removal, D4, a glitched item from D4 under TMTRAINER, Genesis).
--- The SNAP lines after each step hold every owned item; INFO lines add GetCollectibleCount, which also counts glitched items.
+-- Recon: items that may change a character's inventory (Clicker, D4, D4 under TMTRAINER, Genesis).
+-- The SNAP lines after each step hold every owned item; INFO lines add GetCollectibleCount: does it count glitched items?
 local P = include("scripts.log").P
 local give = include("scripts.console").give
 local press = include("scripts.press")
@@ -22,9 +22,9 @@ local function test(name, steps)
 end
 
 return { name = "inventory", tests = {
-	test("Clicker removes items", { { "give Clicker", give(CLICKER) }, { "Clicker", clicker } }),
-	test("D4 rerolls items", { { "give D4", give(D4) }, { "D4", pressWatched("D4", D4, PRIMARY) } }),
-	test("D4 under TMTRAINER makes glitched items", { { "give TMTRAINER", give(TMTRAINER) }, { "give D4", give(D4) },
+	test("Clicker", { { "give Clicker", give(CLICKER) }, { "Clicker", clicker } }),
+	test("D4", { { "give D4", give(D4) }, { "D4", pressWatched("D4", D4, PRIMARY) } }),
+	test("D4 under TMTRAINER", { { "give TMTRAINER", give(TMTRAINER) }, { "give D4", give(D4) },
 		{ "D4", pressWatched("D4", D4, PRIMARY) } }),
 	test("Genesis", { { "give Genesis", give(GENESIS) }, { "Genesis", pressWatched("Genesis", GENESIS, PRIMARY) } }),
 } }

@@ -24,7 +24,7 @@ local function letter(key)
 	if not roster.letter then error("ReHUD.dbg.roster.letter missing: install ReHUD a97424c or later") end
 	return roster.letter(key)
 end
-local function isSwapped(key) return dbg().roster.isSwapped(key) end
+local function isStored(key) return dbg().roster.isStored(key) end
 local function isSettling(key) return dbg().roster.isSettling(key) end
 local function group(key) return dbg().roster.group(key) end
 local function rows() return dbg().roster.serialize() end
@@ -80,13 +80,13 @@ local function storedSettling()
 	if not present() then return "" end
 	local seen, t = {}, {}
 	for _, e in ipairs(entries()) do
-		if not seen[e.owner] and isSwapped(e.owner) and isSettling(e.owner) then seen[e.owner] = true; t[#t + 1] = e.owner end
+		if not seen[e.owner] and isStored(e.owner) and isSettling(e.owner) then seen[e.owner] = true; t[#t + 1] = e.owner end
 	end
 	return table.concat(t, ",")
 end
 
 return {
-	present = present, entries = entries, characterCount = characterCount, number = number, letter = letter, isSwapped = isSwapped, isSettling = isSettling,
+	present = present, entries = entries, characterCount = characterCount, number = number, letter = letter, isStored = isStored, isSettling = isSettling,
 	group = group, rows = rows, keyOf = keyOf, tagText = tagText, countEntries = countEntries, leftEntries = leftEntries,
 	ownerOf = ownerOf, settling = settling, storedSettling = storedSettling,
 }

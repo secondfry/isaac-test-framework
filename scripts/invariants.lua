@@ -3,7 +3,7 @@ local P = include("scripts.log").P
 local engine = include("scripts.game")
 local ITEM_IDS, owned, wispsOf, isCharacter, countsText = engine.ITEM_IDS, engine.owned, engine.wispsOf, engine.isCharacter, engine.countsText
 local rehud = include("scripts.rehud")
-local entries, keyOf, number, letter, isSwapped, group, rows = rehud.entries, rehud.keyOf, rehud.number, rehud.letter, rehud.isSwapped, rehud.group,
+local entries, keyOf, number, letter, isStored, group, rows = rehud.entries, rehud.keyOf, rehud.number, rehud.letter, rehud.isStored, rehud.group,
 	rehud.rows
 local holds = include("scripts.assert").holds
 local ids = include("scripts.ids")
@@ -66,7 +66,7 @@ local function heldTag(key, id, h, engineCount) return "c" .. id .. " of " .. ke
 local function engineCounts(present, have)
 	local counts = {}
 	for _, e in ipairs(entries()) do
-		if present[e.owner] == nil and not isSwapped(e.owner) and not e.left then counts[#counts + 1] = entryTag(e) .. ": owner gone, neither stored nor left" end
+		if present[e.owner] == nil and not isStored(e.owner) and not e.left then counts[#counts + 1] = entryTag(e) .. ": owner gone, neither stored nor left" end
 	end
 	eachHeld(present, have, function(key, id, h, engineCount, clocks)
 		local tag = heldTag(key, id, h, engineCount)
@@ -146,7 +146,7 @@ local function characterNumbers(ctx, label)
 			if e.owner == c.key then have[e.id] = (have[e.id] or 0) + 1 end
 		end
 		local num, twin = number(c.key), letter(c.key)
-		P("NUMBERS", ctx.name, label, "char", id, c.name, c.state, "key", c.key, "number", num, "letter", twin, "swapped", isSwapped(c.key), "type", c.type,
+		P("NUMBERS", ctx.name, label, "char", id, c.name, c.state, "key", c.key, "number", num, "letter", twin, "swapped", isStored(c.key), "type", c.type,
 			"seed", c.seed, "hash", c.hash, "index", c.index, "engine", countsText(c.items), "rehud", countsText(have))
 		if c.state ~= "gone" then
 			keys[c.key] = true
@@ -159,7 +159,7 @@ local function characterNumbers(ctx, label)
 				table.insert(holders[num], c.name .. (twin or ""))
 			end
 			if c.state == "stored" then
-				if not isSwapped(c.key) then problems[#problems + 1] = c.name .. " not marked stored" end
+				if not isStored(c.key) then problems[#problems + 1] = c.name .. " not marked stored" end
 				local all = {}
 				for k in pairs(c.items) do all[k] = true end
 				for k in pairs(have) do all[k] = true end

@@ -5,7 +5,7 @@ local engine = include("scripts.game")
 local seedOf, ofType, owned, slots, itemCounts, countsText = engine.seedOf, engine.ofType, engine.owned, engine.slots, engine.itemCounts,
 	engine.countsText
 local rehud = include("scripts.rehud")
-local keyOf, leftEntries, number, letter, isSwapped, rehudCount = rehud.keyOf, rehud.leftEntries, rehud.number, rehud.letter, rehud.isSwapped,
+local keyOf, leftEntries, number, letter, isStored, rehudCount = rehud.keyOf, rehud.leftEntries, rehud.number, rehud.letter, rehud.isStored,
 	rehud.characterCount
 local console = include("scripts.console")
 local fresh, give, remove, stage = console.fresh, console.give, console.remove, console.stage
@@ -180,7 +180,7 @@ local tests = {
 			ctx.form = keyOf(Isaac.GetPlayer(0))
 			expect(ctx, "engine, not ReHUD: Esau's owned c5 after Jacob's Esau Jr. (Q9)", esau and owned(esau, 5), 1)
 			jeCopies(ctx, label)
-			expect(ctx, label .. ": Jacob swapped", isSwapped(ctx.jacob), true)
+			expect(ctx, label .. ": Jacob swapped", isStored(ctx.jacob), true)
 			local function shown(key) return tostring(number(key)) .. (letter(key) or "") end
 			expect(ctx, label .. ": numbers Jacob, Esau, form", shown(ctx.jacob) .. "," .. shown(ctx.esau) .. "," .. shown(ctx.form), "0a,0b,1")
 			expect(ctx, label .. ": left entries", leftEntries(), 0)
@@ -189,7 +189,7 @@ local tests = {
 		esauJr("Esau Jr. 2"), look("after Esau Jr. 2", function(ctx, label)
 			jeCopies(ctx, label)
 			expect(ctx, label .. ": player 0 is Jacob", keyOf(Isaac.GetPlayer(0)), ctx.jacob)
-			expect(ctx, label .. ": form swapped", isSwapped(ctx.form), true)
+			expect(ctx, label .. ": form swapped", isStored(ctx.form), true)
 			expect(ctx, label .. ": left entries", leftEntries(), 0)
 		end),
 	} },

@@ -255,7 +255,7 @@ The only module that reads ReHUD (`ReHUD.dbg`). Copy its pattern to test your ow
 | `countEntries(pred)` / `leftEntries()` | ReHUD | Entries for which `pred(e)` holds / marked left. |
 | `ownerOf(id)` | ReHUD | The owner of the last entry of `c<id>`. |
 | `characterCount()` | ReHUD | ReHUD's character count. |
-| `number(key)`, `isSwapped(key)`, `isSettling(key)`, `group(key)`, `rows()` | ReHUD | The roster by key: number, stored, still settling, group; every row. |
+| `number(key)`, `isStored(key)`, `isSettling(key)`, `group(key)`, `rows()` | ReHUD | The roster by key: number, stored, still settling, group; every row. |
 | `letter(key)` | ReHUD | The twin letter, `a` or `b`, of a duo's two characters sharing one number (Jacob and Esau, Tainted Lazarus and his Dead form), else nil; errors on a ReHUD before twin letters. |
 | `settling()` | engine | What ReHUD still settles (`a merge`, `a new character`) or nil; nil without ReHUD. |
 | `storedSettling()` | engine | Keys of stored forms still settling, comma-joined; empty without ReHUD. |

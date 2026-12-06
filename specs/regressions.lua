@@ -3,8 +3,8 @@ local P = include("scripts.log").P
 local engine = include("scripts.game")
 local seedOf, wispsOf = engine.seedOf, engine.wispsOf
 local rehud = include("scripts.rehud")
-local keyOf, countEntries, leftEntries, ownerOf, number, letter, isSwapped = rehud.keyOf, rehud.countEntries, rehud.leftEntries, rehud.ownerOf,
-	rehud.number, rehud.letter, rehud.isSwapped
+local keyOf, countEntries, leftEntries, ownerOf, number, letter, isStored = rehud.keyOf, rehud.countEntries, rehud.leftEntries, rehud.ownerOf,
+	rehud.number, rehud.letter, rehud.isStored
 local console = include("scripts.console")
 local give, stage = console.give, console.stage
 local changeType = include("scripts.steps").changeType
@@ -99,7 +99,7 @@ local function engineInfo(ctx, what)
 		"primary", p:GetActiveItem(PRIMARY), "pocket", p:GetActiveItem(POCKET), "players", game:GetNumPlayers())
 end
 local function origStored(ctx, label)
-	expect(ctx, label .. ": Esau Jr. original stored", isSwapped(ctx.orig), true)
+	expect(ctx, label .. ": Esau Jr. original stored", isStored(ctx.orig), true)
 	expectCount(ctx, label, 1, 4, ctx.floors[1], nil, ctx.orig)
 end
 -- ctx keys are ReHUD keys: Tainted Lazarus's Esau Jr. form takes its Dead form's seed (docs/engine-facts.md).
@@ -137,7 +137,7 @@ return { name = "regressions", tests = {
 			engineInfo(ctx, "after a Flip of the Esau Jr. form")
 			ctx.dead = keyOf(Isaac.GetPlayer(0))
 			expect(ctx, label .. ": a new Dead form", ctx.dead ~= ctx.orig and ctx.dead ~= ctx.form and Isaac.GetPlayer(0):GetPlayerType() == DEAD_T_LAZ, true)
-			expect(ctx, label .. ": form stored", isSwapped(ctx.form), true)
+			expect(ctx, label .. ": form stored", isStored(ctx.form), true)
 			origStored(ctx, label)
 		end),
 		give(ESAU_JR), -- so the original stays revivable (invariant 3) once the Dead form is no Tainted Lazarus
@@ -159,7 +159,7 @@ return { name = "regressions", tests = {
 		look("after the crossing on the form", function(ctx, label)
 			engineInfo(ctx, "after ChangePlayerType(38) on the Esau Jr. form")
 			expect(ctx, label .. ": player 0 is the form", keyOf(Isaac.GetPlayer(0)), ctx.form)
-			expect(ctx, label .. ": Dead form stored", isSwapped(ctx.dead), true)
+			expect(ctx, label .. ": Dead form stored", isStored(ctx.dead), true)
 			expectCount(ctx, label, 1, 5, ctx.floors[2], nil, ctx.dead)
 			origStored(ctx, label)
 			expect(ctx, label .. ": left entries", leftEntries(), 0)

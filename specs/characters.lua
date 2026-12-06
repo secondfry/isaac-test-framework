@@ -3,8 +3,8 @@ local P = include("scripts.log").P
 local engine = include("scripts.game")
 local ofType, owned, withParent, heldItems = engine.ofType, engine.owned, engine.withParent, engine.heldItems
 local rehud = include("scripts.rehud")
-local entries, keyOf, countEntries, leftEntries, number, letter, isSwapped = rehud.entries, rehud.keyOf, rehud.countEntries, rehud.leftEntries,
-	rehud.number, rehud.letter, rehud.isSwapped
+local entries, keyOf, countEntries, leftEntries, number, letter, isStored = rehud.entries, rehud.keyOf, rehud.countEntries, rehud.leftEntries,
+	rehud.number, rehud.letter, rehud.isStored
 local wait = include("scripts.wait")
 local act = wait.act
 local console = include("scripts.console")
@@ -148,7 +148,7 @@ local tests = {
 			end),
 			remove(BIRTHRIGHT, 1), look("after remove Birthright", function(ctx, label)
 				oneC4(ctx, label)
-				expect(ctx, label .. ": Dead form swapped", isSwapped(ctx.dead), true)
+				expect(ctx, label .. ": Dead form swapped", isStored(ctx.dead), true)
 				expect(ctx, label .. ": Dead form number", tostring(number(ctx.dead)) .. tostring(letter(ctx.dead)), "0b")
 				expectCount(ctx, label, 1, FLIP, ctx.floors[2], nil, ctx.dead)
 			end),

@@ -16,6 +16,7 @@ What no session has shown is marked unobserved, and stays a recon test (no asser
 - A removed player (Esau after Clicker, an old Esau after `restart 19` twice) still answers `GetPlayerType`, `.Index` and `.Damage`, but `HasCollectible` on it crashes the game natively, past any `pcall`. Observed in game (console probe, 3 of 3). So the harness keeps no entity: it looks players up by `GetPtrHash`, and calls no method on a wisp's `Player`, a returned twin or a `Parent`, which may be removed.
 - `GetPtrHash` is the entity's address: each character and each form has its own, kept through Flip; an Esau Jr. swap back restores the exact hashes from before the swap. A Continue gives every player a new one, and a hash is later reused by another character. Observed in game (obsyb1, obsyb2).
 - No stable per-character key exists: item seeds are shared in the cases under Seeds, `GetPtrHash` renews on Continue, `Index` changes (Esau Jr. swap back, Continue). Observed in game (obsyb2).
+- Soul of the Forgotten's Forgotten is type 16 with a `Parent` and left play on his own in the room he was summoned in, before any room change; Strawman's Keeper is type 14 with a `Parent` and the summoner's `ControllerIndex`, and leaves play when killed. Observed in game (ITF batch-1206, J514, vanilla and play set, 2026-12-06).
 
 ## Stored characters
 

@@ -15,7 +15,7 @@ end
 local function isStored(key) for _, p in pairs(stored) do if keyOf(p) == key then return true end end return false end
 -- An Esau Jr. character (stored under itself): roster.lua's esauJr link, which keeps it listed until the run ends.
 local function esauJrOf(key) for k, p in pairs(stored) do if type(k) == "table" and keyOf(p) == key then return true end end end
-ReHUD = {dbg={tracker=tracker, roster={isSettling=function(key) return (settle[key] or 0) > 0 end, isSwapped=isStored, number=function(key) return numbers[key] end,
+ReHUD = {dbg={tracker=tracker, roster={isSettling=function(key) return (settle[key] or 0) > 0 end, isStored=isStored, number=function(key) return numbers[key] end,
   letter=function(key) return letters[key] end,
   group=function(key) return numbers[key] and 0 end, -- one human: every character shares ControllerIndex 0
   serialize=function()

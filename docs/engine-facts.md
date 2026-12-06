@@ -45,7 +45,8 @@ What no session has shown is marked unobserved, and stays a recon test (no asser
 
 - `Isaac.ExecuteCommand("restart <type>")` from `MC_POST_RENDER`, `player:ChangePlayerType(t)`, `player:UseCard(Card.CARD_SOUL_JACOB, 0)` with the card not held, and `UseActiveItem` for Flip (711) and Clicker (482) all work from a mod callback. Soul of Jacob and Esau's Esau is type 20 with a `Parent`. Observed in game (run 1, run 2).
 - `UseActiveItem(703, 0)` (Esau Jr.) does nothing, held or not. Observed in game (runs 1 and 2).
-- Teleporting a player onto a pedestal, or moving it there every update, never counts as touching it, so the walk steps force movement input instead (whether that touches it is unobserved until a `walk` session). Observed in game (obsya1, obsya2).
+- Teleporting a player onto a pedestal, or moving it there every update, never counts as touching it, so the walk steps force movement input instead. Observed in game (obsya1, obsya2).
+- Forcing `ACTION_LEFT/RIGHT/UP/DOWN` for player 0 through `MC_INPUT_ACTION` walks the player, and walking onto a collectible pedestal that way picks the item up (Yum Heart, then Esau Jr. back, each within 60 updates). Observed in game (batch-1206 vanilla and play set sessions, J514, build bde2aea, 2026-12-06).
 - A press: returning `true` from `MC_INPUT_ACTION` on `IS_ACTION_TRIGGERED` once works for `ACTION_ITEM` and for a card on `ACTION_PILLCARD`; a pocket active (Flip) needs every poll of that update answered. Observed in game (runs 2-5).
 - `FullCharge` without force fills the first bar only (Flip: charge 4, battery 0); REP+ Flip takes 4 charges though `MaxCharges` reads 6. Observed in game (run 3).
 - Beside a pocket active a new card lands in slot 1. Observed in game (run 5).

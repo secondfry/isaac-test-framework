@@ -172,3 +172,19 @@ setup settle / A tag = A
 8 settle / A parent = none
 8 settle / A sub player = none
 8 settle / A tag = A
+
+## Isaac given Flip uses it
+# game Binding of Isaac: Repentance+ v1.9.7.20.J514, session 2026-12-06T13:01:15
+Flip by Isaac MC_USE_ITEM calls = 1
+
+## Isaac given Flip uses it beside an item pedestal
+# game Binding of Isaac: Repentance+ v1.9.7.20.J514, session 2026-12-06T13:01:15
+Flip by Isaac MC_USE_ITEM calls = 1
+
+## Isaac Jr. given Flip uses it
+# game Binding of Isaac: Repentance+ v1.9.7.20.J514, session 2026-12-06T13:01:15
+Flip by Isaac Jr. MC_USE_ITEM calls = 1
+
+## Jacob given Flip uses it
+# game Binding of Isaac: Repentance+ v1.9.7.20.J514, session 2026-12-06T13:01:15
+Flip by Jacob MC_USE_ITEM calls = 1

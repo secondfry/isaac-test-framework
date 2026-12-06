@@ -73,19 +73,35 @@ def unswapped(path):
     return {**dry.expected(path), **{n: "RECORDED" for n in VETOED}}
 
 
-def press_ignored(spec):
-    """Every swapping test of `spec` fails on its first press; one session per spec keeps each test small."""
+def playing(names):
+    """A loader that drops every planned test not in `names` from the play list."""
+    def loader(lua, path):
+        dry.load(lua, path)
+        lua.execute("local keep, tests, n = ..., RUNNER.tests, 0 for i = 1, #tests do local t = tests[i] tests[i] = nil "
+                    "if keep[t.name] then n = n + 1 tests[n] = t end end", lua.table_from({n: True for n in names}))
+    return loader
+
+
+LOST = "esau_jr > Tainted Lazarus's Esau Jr. character loses Esau Jr. and gets it back"
+
+
+def press_ignored(spec, half=None, suffix=""):
+    """Every swapping test of `spec` fails on its first press; one session per spec keeps each test small. `half` (0 or 1) plays only
+    the spec's even or odd tests in play order, for a spec whose re-armed presses alone pass 10 s."""
     mode = f"tags {spec}"
 
     def test(path):
-        assert set(SPECS) == {t.name.split(" > ")[0] for t in dry.plan(path)}, "SPECS differs from main.lua's specs"
-        log = dry.run(path, mode=mode, ignorePress=True)
-        if spec == "esau_jr":
-            assert any("esau_jr > Tainted Lazarus's Esau Jr. character loses Esau Jr. and gets it back 2 Esau Jr. never happened:" in s for s in log)
+        plan = dry.plan(path)
+        assert set(SPECS) == {t.name.split(" > ")[0] for t in plan}, "SPECS differs from main.lua's specs"
+        own = [t.name for t in plan if t.name.startswith(spec + " > ")]
+        names = [t.name for t in plan if half is None or t.name not in own or own.index(t.name) % 2 == half]
+        log = dry.run(path, mode=mode, loader=playing(names), ignorePress=True)
+        if spec == "esau_jr" and LOST in names:
+            assert any(f"{LOST} 2 Esau Jr. never happened:" in s for s in log)
             assert not any(s == "PROBE CMD giveitem c105" for s in log)
-        got = dry.finished(log, mode, path)
-        want = {**dry.expected(path, mode), **{n: "RECORDED" for n in VETOED if spec == "base_change"}}
-        fails = [t.name for t in dry.plan(path) if t.name.startswith(spec + " > ") and (t.name in swapping(path)
+        got = dry.check_finished(log, mode, names)
+        want = {n: v for n, v in {**dry.expected(path, mode), **{n: "RECORDED" for n in VETOED if spec == "base_change"}}.items() if n in names}
+        fails = [t.name for t in plan if t.name.startswith(spec + " > ") and t.name in names and (t.name in swapping(path)
                  or ("opt-in" in t.tags and not t.snapshot))]  # a tag line names the opt-in ones too
         dry.expect_results(got, mode, want, ("no new character, arms ", "not spent: charge ", "test limit "), fails, cut=True)
         stuck = [s for s in log if s.startswith("PROBE STUCK ")]
@@ -96,11 +112,14 @@ def press_ignored(spec):
         lines = dry.run.saved.split("\n")  # tags, DONE's WAIT exit-menu, then the STUCK line last
         assert lines[0] == mode and lines[-1].startswith(f"STUCK {len(stuck)} ") and " | " in lines[-1], dry.run.saved
         print(f"PASS {mode} with presses ignored: a stuck wait logs STUCK once and saves it under the tags line:", len(stuck), "stuck")
-    test.__name__ = f"test_press_ignored_{spec}"
+    test.__name__ = f"test_press_ignored_{spec}{suffix}"
     return test
 
 
 SPECS = ("hello", "engine", "continue", "characters", "esau_jr", "base_change", "item_copies", "regressions", "revive", "flip", "inventory")
+# esau_jr's swapping tests each re-arm to their 600-update ceiling: two sessions keep each under 10 s. Tags cannot split them, as
+# the costly ones share the same tags.
+IGNORED = [*(press_ignored(s) for s in SPECS if s != "esau_jr"), press_ignored("esau_jr", 0, "_even"), press_ignored("esau_jr", 1, "_odd")]
 
 
 def test_no_spend(path):
@@ -111,4 +130,4 @@ def test_no_spend(path):
     print("PASS no spend fails every swap:", got[swaps[0]][:110])
 
 
-TESTS = [test_stored_character, test_clicker_effect_ignored, *(press_ignored(s) for s in SPECS), test_no_spend]
+TESTS = [test_stored_character, test_clicker_effect_ignored, *IGNORED, test_no_spend]

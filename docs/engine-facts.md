@@ -45,7 +45,7 @@ What no session has shown is marked unobserved, and stays a recon test (no asser
 
 - `Isaac.ExecuteCommand("restart <type>")` from `MC_POST_RENDER`, `player:ChangePlayerType(t)`, `player:UseCard(Card.CARD_SOUL_JACOB, 0)` with the card not held, and `UseActiveItem` for Flip (711) and Clicker (482) all work from a mod callback. Soul of Jacob and Esau's Esau is type 20 with a `Parent`. Observed in game (run 1, run 2).
 - `UseActiveItem(703, 0)` (Esau Jr.) does nothing, held or not. Observed in game (runs 1 and 2).
-- Teleporting a player onto a pedestal, or moving it there every update, never counts as touching it, so the walk steps ask the player to walk. Observed in game (obsya1, obsya2).
+- Teleporting a player onto a pedestal, or moving it there every update, never counts as touching it, so the walk steps force movement input instead (whether that touches it is unobserved until a `walk` session). Observed in game (obsya1, obsya2).
 - A press: returning `true` from `MC_INPUT_ACTION` on `IS_ACTION_TRIGGERED` once works for `ACTION_ITEM` and for a card on `ACTION_PILLCARD`; a pocket active (Flip) needs every poll of that update answered. Observed in game (runs 2-5).
 - `FullCharge` without force fills the first bar only (Flip: charge 4, battery 0); REP+ Flip takes 4 charges though `MaxCharges` reads 6. Observed in game (run 3).
 - Beside a pocket active a new card lands in slot 1. Observed in game (run 5).
@@ -53,6 +53,8 @@ What no session has shown is marked unobserved, and stays a recon test (no asser
 - The charge seems to travel with the item between forms: Esau Jr.'s new form arrived with the presser's remaining charge, and the first form came back with what the second had left. One sample per item (run 6); whether a fresh Dead form starts full on its own is unobserved.
 - Clicker changes the type before `MC_USE_ITEM`; a Clicker vetoed in `MC_PRE_USE_ITEM` spends its charge, keeps the type and fires no `MC_USE_ITEM`. Observed in game (obsx1).
 - `giveitem c711` off Tainted Lazarus (Isaac, Jacob, Isaac Jr.) puts Flip in the primary slot at charge 6; a real `ACTION_ITEM` press spends it 6 -> 0 and for 30 updates changes nothing else (type, seed, GetPtrHash, items, player count, pedestal items); Isaac Jr.'s Flip did not bring back the stored Isaac. Observed in game (session `rehud-rework,flip`, J511, 2026-11-24).
+- On J514 the four Flip assertion tests (Isaac, Isaac beside a pedestal, Isaac Jr., Jacob) passed. Observed in game (batch-1206 vanilla and play set sessions, J514, 2026-12-06).
+- A Dead Tainted Lazarus made without a Flip, by `ChangePlayerType(38)` from Isaac or by `restart 38`, uses its Flip (charge 4 -> 0) and no other character appears within 30 updates. Observed in game (batch-1206 vanilla and play set sessions, J514, 2026-12-06).
 - `MC_POST_PLAYER_UPDATE` runs twice per game frame. Observed in game (obsya1).
 
 ## Revives

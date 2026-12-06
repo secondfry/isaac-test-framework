@@ -21,7 +21,8 @@ local verdict, idsInfo, parentsInfo, playerCount, pocketHeld, watchLineup = reco
 local settle = include("scripts.settle")
 local look, settled, lookC = settle.look, settle.settled, settle.lookC
 local press = include("scripts.press")
-local flip, soulJE, birthrightFlip, deadFirst, dropOnce = press.flip, press.soulJE, press.birthrightFlip, press.deadFirst, press.dropOnce
+local flip, soulJE, birthrightFlip, deadFirst, dropOnce, pressWatched = press.flip, press.soulJE, press.birthrightFlip, press.deadFirst,
+	press.dropOnce, press.pressWatched
 local jrSteps = include("scripts.esau_jr_steps")
 local jrPair, flipV = jrSteps.jrPair, jrSteps.flipV
 local fixtures = include("scripts.fixtures")
@@ -217,11 +218,12 @@ local tests = {
 		{ "give Birthright", give(BIRTHRIGHT) }, { "players after Birthright", playerCount }, { "ids after Birthright", idsInfo("after Birthright") },
 		{ "Flip", flipV("Flip") }, { "ids after Flip", idsInfo("after Flip") } }, STRICT),
 	-- Recon: a character made Dead Tainted Lazarus without a Flip, by script (Clicker's roll cannot be chosen) and by `restart 38`.
+	-- Its Flip spends the charge and brings no other character (batch-1206, docs/engine-facts.md), so the test ends recording that.
 	snapshotTest("Isaac turned Dead Tainted Lazarus by ChangePlayerType", BATCH, fixture("Isaac holding c4", { fresh(ISAAC), give(4) }, ISAAC), {
 		{ "ChangePlayerType 38", changeType(DEAD_T_LAZ) }, { "pocket", pocketHeld }, { "ids", idsInfo("after ChangePlayerType") },
-		{ "Flip", flipV("Flip"), flipHeld }, { "ids after Flip", idsInfo("after Flip") } }, STRICT),
+		{ "Flip", pressWatched("Flip", FLIP, POCKET), flipHeld } }, STRICT),
 	snapshotTest("restart 38", BATCH, fixtures.character({ type = DEAD_T_LAZ, name = "Dead Tainted Lazarus" }), {
-		{ "pocket", pocketHeld }, { "ids", idsInfo("after restart 38") }, { "Flip", flipV("Flip"), flipHeld }, { "ids after Flip", idsInfo("after Flip") } }, STRICT),
+		{ "pocket", pocketHeld }, { "ids", idsInfo("after restart 38") }, { "Flip", pressWatched("Flip", FLIP, POCKET), flipHeld } }, STRICT),
 }
 
 -- Recon: the characters items add, by UseCard (whether Soul of the Forgotten brings a Forgotten is unobserved), across
